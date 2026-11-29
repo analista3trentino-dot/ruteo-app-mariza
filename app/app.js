@@ -737,6 +737,7 @@
         <h1 class="po-tit">${esc(SALUDO())}${NOMBRE_PILA() ? ', ' + esc(NOMBRE_PILA()) : ''}!</h1>
         <p class="po-fecha">Hoy es ${esc(FECHA_LARGA)}</p>
         <p class="po-frase">${esc(FRASE_DIA)}</p>
+        ${window.VendedorSemana ? window.VendedorSemana.html(MI_CARTERA ? MI_CARTERA.vc : '') : ''}
         ${seguir ? `<button type="button" class="po-seguir" id="poSeguir">${seguir}<span class="po-ir">${ICO_P.flecha}</span></button>
         <p class="po-o">o entrá de otra forma</p>` : `<p class="po-o">¿Cómo querés entrar?</p>`}
         <div class="po-opc">
