@@ -15,6 +15,8 @@ con el nombre que traigan. La app reconoce cada Excel y usa el más nuevo de cad
 | Precios (botón LP) | Listado de precios de cada lista | Cuando cambian |
 
 Archivos que se pueden editar a mano:
+- `campanas-mes.js`: lo que cambia cada mes (productos foco, marcas potenciales, tácticos, encuesta).
+- `config.js`: contraseñas (guardadas como huella), clientes top, stock mínimo, mixtos, fotos.
+  Para un vendedor nuevo, la huella de su contraseña se saca con `generar-clave.html` (en tu computadora).
 - `vendedores.js`: solo para cambiar cómo se muestra el nombre de un vendedor.
-- `config.js`: clave de supervisores.
 - `ruteo.js` (arriba): nombre que se muestra de cada supervisor.
