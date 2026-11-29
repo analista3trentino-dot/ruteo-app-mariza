@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0C1A2E" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="icon" href="icon-192.png" />
-<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="imagenes/icon-192.png" />
+<link rel="apple-touch-icon" href="imagenes/icon-192.png" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Ruteo TR1" />
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
 <title>Ruteo por Carteras TR1 | Trentino</title>
-<link rel="stylesheet" href="styles.css?v=20261120d" />
+<link rel="stylesheet" href="app/styles.css?v=20261120d" />
 <style>
 #splash{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(120% 80% at 50% 0%,#1B3A6B 0%,#0C1A2E 60%);transition:opacity .5s ease,visibility .5s;}
 #splash.fuera{opacity:0;visibility:hidden;}
@@ -33,14 +33,14 @@
 </head>
 <body>
 <div id="splash" aria-hidden="true">
-  <div class="sp-logo"><img src="logo-trentino.png" alt="" /></div>
+  <div class="sp-logo"><img src="imagenes/logo-trentino.png" alt="" /></div>
   <svg viewBox="0 0 180 60"><path class="sp-c" d="M8 50 C 50 50, 50 12, 90 12 S 130 50, 170 12"/><path class="sp-a" d="M8 50 C 50 50, 50 12, 90 12 S 130 50, 170 12"/><circle cx="8" cy="50" r="6" fill="#fff"/><circle class="sp-p" cx="170" cy="12" r="7"/></svg>
   <p>Preparando tu ruta…</p>
 </div>
 <div id="app">
   <header class="top">
     <div class="brand-top">
-      <div class="logo-chip"><img src="logo-trentino.png" alt="Trentino S.A." /></div>
+      <div class="logo-chip"><img src="imagenes/logo-trentino.png" alt="Trentino S.A." /></div>
       <div class="top-actions">
         <button type="button" class="cambiar-btn" id="btnCambiar">Cambiar cartera</button>
         <div class="today-badge" id="todayBadge"></div>
@@ -137,10 +137,10 @@
 
 <!-- Mapa -->
 <!-- Ruteo de respaldo (la app usa el Excel de ruteo más nuevo de GitHub) -->
-<script src="compat.js?v=20261120d"></script>
+<script src="app/compat.js?v=20261120d"></script>
 <!-- Contraseñas (compara huellas, no texto) -->
-<script src="seguridad.js?v=20261129a"></script>
-<script defer src="data.js?v=20261118b"></script>
+<script src="app/seguridad.js?v=20261129a"></script>
+<script defer src="app/data.js?v=20261118b"></script>
 <!-- Clave de supervisores -->
 <script defer src="config.js?v=20261129a"></script>
 <!-- Campañas del mes: foco, potenciales, tácticos, encuesta -->
@@ -148,44 +148,44 @@
 <!-- Nombres de vendedores (opcional) -->
 <script defer src="vendedores.js?v=20261118b"></script>
 <!-- Lector de Excel -->
-<script defer src="excel.js?v=20261120d"></script>
+<script defer src="app/excel.js?v=20261120d"></script>
 <!-- Reconoce los Excel subidos (ruteo, GPS, padrón, visitas, ventas, precios, potencial) -->
-<script defer src="archivos.js?v=20261120d"></script>
+<script defer src="app/archivos.js?v=20261120d"></script>
 <!-- Ruteo desde el Excel del sistema -->
-<script defer src="ruteo.js?v=20261118b"></script>
+<script defer src="app/ruteo.js?v=20261118b"></script>
 <!-- Catálogo de productos -->
-<script defer src="catalogo.js?v=20261118b"></script>
+<script defer src="app/catalogo.js?v=20261118b"></script>
 <!-- Visitas -->
-<script defer src="visitas.js?v=20261129a"></script>
+<script defer src="app/visitas.js?v=20261129a"></script>
 <!-- Lista de precios de cada cliente (botón LP) -->
-<script defer src="precios.js?v=20261129a"></script>
+<script defer src="app/precios.js?v=20261129a"></script>
 <!-- Potencial de cada cliente (se ve en Ruta) -->
-<script defer src="potencial.js?v=20261120d"></script>
+<script defer src="app/potencial.js?v=20261120d"></script>
 <!-- Jefatura: control de supervisores -->
-<script defer src="jefatura.js?v=20261120d"></script>
+<script defer src="app/jefatura.js?v=20261120d"></script>
 <!-- Stock (reporte PDF o Excel) -->
-<script defer src="stock.js?v=20261118b"></script>
+<script defer src="app/stock.js?v=20261118b"></script>
 <!-- Marcas foco y ficha de clientes TOP (ampliación, reposición, ingreso) -->
-<script defer src="retomar.js?v=20261118b"></script>
-<script defer src="marcasfoco.js?v=20261118b"></script>
-<script defer src="top.js?v=20261118b"></script>
+<script defer src="app/retomar.js?v=20261118b"></script>
+<script defer src="app/marcasfoco.js?v=20261118b"></script>
+<script defer src="app/top.js?v=20261118b"></script>
 <!-- Fotos de clientes top y competencia (Google Drive) -->
-<script defer src="salida.js?v=20261118b"></script>
-<script defer src="fotos.js?v=20261118c"></script>
+<script defer src="app/salida.js?v=20261118b"></script>
+<script defer src="app/fotos.js?v=20261118c"></script>
 <!-- Anomalías de vendedores (las carga el supervisor) -->
-<script defer src="anomalias.js?v=20261118b"></script>
+<script defer src="app/anomalias.js?v=20261118b"></script>
 <!-- Avisos (campanita) -->
-<script defer src="encuesta.js?v=20261129a"></script>
-<script defer src="recibidos.js?v=20261118b"></script>
-<script defer src="control.js?v=20261120d"></script>
-<script defer src="foco.js?v=20261118b"></script>
-<script defer src="tacticos.js?v=20261118b"></script>
-<script defer src="ingresos.js?v=20261118c"></script>
-<script defer src="exportar.js?v=20261118c"></script>
-<script defer src="resumen.js?v=20261120d"></script>
-<script defer src="avisos.js?v=20261118d"></script>
+<script defer src="app/encuesta.js?v=20261129a"></script>
+<script defer src="app/recibidos.js?v=20261118b"></script>
+<script defer src="app/control.js?v=20261120d"></script>
+<script defer src="app/foco.js?v=20261118b"></script>
+<script defer src="app/tacticos.js?v=20261118b"></script>
+<script defer src="app/ingresos.js?v=20261118c"></script>
+<script defer src="app/exportar.js?v=20261118c"></script>
+<script defer src="app/resumen.js?v=20261120d"></script>
+<script defer src="app/avisos.js?v=20261118d"></script>
 <!-- Lógica de la aplicación -->
-<script defer src="app.js?v=20261129a"></script>
+<script defer src="app/app.js?v=20261129a"></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
 </html>
