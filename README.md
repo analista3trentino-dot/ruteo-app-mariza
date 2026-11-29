@@ -13,11 +13,13 @@ App web publicada en GitHub Pages: https://analista3trentino-dot.github.io/ruteo
 |---|---|
 | `datos/` | Los Excel y PDF del sistema (ruteo, GPS, padrón, visitas, ventas, potencial, precios, stock) |
 | `catalogo/` | Las páginas del catálogo (`pag-01.webp` … `pag-77.webp`) |
-| `imagenes/` | Logos y fotos de productos foco y tácticos |
+| `imagenes/` | Logos y fotos de productos foco y tácticos, el logo de Trentino y los íconos |
 | `herramientas/` | Script de Google para las fotos y la página para generar contraseñas |
+| `app/` | El código de la app (no hace falta tocarlo) |
 | `campanas-mes.js` | Lo que cambia cada mes: foco, marcas potenciales, tácticos, encuesta |
 | `config.js` | Contraseñas (guardadas como huella), clientes top, stock mínimo, mixtos, fotos |
-| `index.html`, `styles.css` y los demás `.js` | El código de la app (no hace falta tocarlo) |
+| `vendedores.js` | Cómo se muestra el nombre de cada vendedor |
+| `index.html`, `sw.js`, `manifest.webmanifest` | La página de la app (tienen que quedar acá afuera) |
 
 ## Actualizar los datos
 
@@ -47,7 +49,7 @@ De vez en cuando conviene borrar los Excel viejos de `datos/`: la app solo usa e
 ## Otros archivos que se pueden editar a mano
 
 - `config.js`: contraseñas, clientes top, stock mínimo, vendedores mixtos.
-  Para un vendedor nuevo, abrí `herramientas/generar-clave.html` (descargalo y abrilo en la compu),
+  Para un vendedor nuevo, abrí el link de **Generar contraseña** (arriba de todo),
   escribí la contraseña y pegá la línea que te da en `config.js`.
 - `vendedores.js`: solo para cambiar cómo se muestra el nombre de un vendedor.
-- `ruteo.js` (arriba): nombre que se muestra de cada supervisor.
+- `app/ruteo.js` (arriba): nombre que se muestra de cada supervisor.
