@@ -1,8 +1,23 @@
 # Ruteo por Carteras TR1
 
-App web publicada en GitHub Pages. Para actualizarla se suben los Excel del sistema
-a la página principal del repositorio (**Agregar archivo → Subir archivos → Confirmar cambios**),
-con el nombre que traigan. La app reconoce cada Excel y usa el más nuevo de cada tipo.
+App web publicada en GitHub Pages: https://analista3trentino-dot.github.io/ruteo-app-mariza/
+
+## Cómo está ordenado
+
+| Carpeta / archivo | Qué hay |
+|---|---|
+| `datos/` | Los Excel y PDF del sistema (ruteo, GPS, padrón, visitas, ventas, potencial, precios, stock) |
+| `catalogo/` | Las páginas del catálogo (`pag-01.webp` … `pag-77.webp`) |
+| `imagenes/` | Logos y fotos de productos foco y tácticos |
+| `herramientas/` | Script de Google para las fotos y la página para generar contraseñas |
+| `campanas-mes.js` | Lo que cambia cada mes: foco, marcas potenciales, tácticos, encuesta |
+| `config.js` | Contraseñas (guardadas como huella), clientes top, stock mínimo, mixtos, fotos |
+| `index.html`, `styles.css` y los demás `.js` | El código de la app (no hace falta tocarlo) |
+
+## Actualizar los datos
+
+Entrá a la carpeta **`datos`**, tocá **Add file → Upload files**, arrastrá el Excel con el nombre
+que trae del sistema y tocá **Commit changes**. La app reconoce cada Excel y usa el más nuevo de cada tipo.
 
 | Qué cambia | Qué Excel subir | Cada cuánto |
 |---|---|---|
@@ -13,10 +28,21 @@ con el nombre que traigan. La app reconoce cada Excel y usa el más nuevo de cad
 | Lo que compró cada cliente en el mes | Ventas (Power BI, "Datos resumidos") | Cada día |
 | Potencial de ruta | Potencial de Ruta de Venta | Cuando se actualiza |
 | Precios (botón LP) | Listado de precios de cada lista | Cuando cambian |
+| Stock | Reporte de stock (PDF) | Cuando se actualiza |
 
-Archivos que se pueden editar a mano:
-- `campanas-mes.js`: lo que cambia cada mes (productos foco, marcas potenciales, tácticos, encuesta).
-- `config.js`: contraseñas (guardadas como huella), clientes top, stock mínimo, mixtos, fotos.
-  Para un vendedor nuevo, la huella de su contraseña se saca con `generar-clave.html` (en tu computadora).
+Si un Excel se sube a la página principal en lugar de `datos/`, la app lo encuentra igual.
+De vez en cuando conviene borrar los Excel viejos de `datos/`: la app solo usa el más nuevo de cada tipo.
+
+## Cambios de cada mes
+
+- **`campanas-mes.js`**: productos foco, marcas potenciales, tácticos y encuesta.
+  Los logos y fotos se suben a `imagenes/` y se escriben con la carpeta adelante,
+  por ejemplo `logo: "imagenes/foco-logo-mesa.webp"`.
+
+## Otros archivos que se pueden editar a mano
+
+- `config.js`: contraseñas, clientes top, stock mínimo, vendedores mixtos.
+  Para un vendedor nuevo, abrí `herramientas/generar-clave.html` (descargalo y abrilo en la compu),
+  escribí la contraseña y pegá la línea que te da en `config.js`.
 - `vendedores.js`: solo para cambiar cómo se muestra el nombre de un vendedor.
 - `ruteo.js` (arriba): nombre que se muestra de cada supervisor.
