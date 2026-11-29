@@ -25,7 +25,7 @@
   // Cada supervisor tiene su clave (config.js) y ve solo su equipo
   const CLAVES_SUP = typeof CLAVES_SUPERVISORES !== 'undefined' ? CLAVES_SUPERVISORES : {};
   const claveSup = k => String(CLAVES_SUP[k] || '').trim();
-  const huella = t => { let h = 5381; for (const ch of String(t)) h = ((h << 5) + h + ch.charCodeAt(0)) | 0; return 'k' + (h >>> 0).toString(36); };
+  const huella = t => window.Claves.huellaDe(t);   // seguridad.js (config.js guarda huellas, no contraseñas)
   const CLAVE_OK = 'ruteoTR1_supOK';
   const supValidoDe = k => { const c = claveSup(k); if (!k || !c) return false; try { return localStorage.getItem(CLAVE_OK + '_' + k) === huella(c); } catch(e){ return false; } };
   const MISUP_GUARD = (() => { try { return localStorage.getItem('ruteoTR1_miSup') || ''; } catch(e){ return ''; } })();
@@ -794,7 +794,7 @@
       e.preventDefault();
       if (rol.indexOf('vend:') === 0){
         const vc = rol.slice(5), cv = claveVend(vc);
-        if (cv && $('poClaveIn').value.trim().toLowerCase() === cv.toLowerCase()){
+        if (cv && window.Claves.coincide($('poClaveIn').value, cv, true)){
           try { localStorage.setItem(CLAVE_VOK + '_' + vc, huella(cv)); } catch(err){}
           if (window.Ingresos) window.Ingresos.marcarLogin(vc);
           entrarComo(vc);
@@ -802,7 +802,7 @@
         return;
       }
       const clave = rol === 'jef' ? CLAVE_J : claveSup(rol);
-      if (clave && $('poClaveIn').value.trim() === clave){
+      if (clave && window.Claves.coincide($('poClaveIn').value, clave)){
         try {
           if (rol === 'jef') localStorage.setItem(CLAVE_JOK, huella(clave));
           else { localStorage.setItem(CLAVE_OK + '_' + rol, huella(clave)); localStorage.setItem(CLAVE_MISUP, rol); if (window.Ingresos) window.Ingresos.marcarLogin(rol); }
@@ -891,7 +891,7 @@
       f.onsubmit = e => {
         e.preventDefault();
         const cv = claveVend(c.vc);
-        if (inp.value.trim().toLowerCase() === cv.toLowerCase()){
+        if (cv && window.Claves.coincide(inp.value, cv, true)){
           try { localStorage.setItem(CLAVE_VOK + '_' + c.vc, huella(cv)); } catch(err){}
           if (window.Ingresos) window.Ingresos.marcarLogin(c.vc);
           entrarComo(c.vc);
