@@ -19,8 +19,8 @@ const NOMBRES_LISTAS = { '25': 'Lista 25', '35': 'Lista 35' };
 
 // Respaldo: si no hay carpeta "precios", se usan estos archivos de la raíz
 const LISTAS_PRECIOS = [
-  { archivo: 'lista_precios_25.xlsx', nombre: 'Lista 25' },
-  { archivo: 'lista_precios_35.xlsx', nombre: 'Lista 35' }
+  { archivo: 'datos/lista_precios_25.xlsx', nombre: 'Lista 25' },
+  { archivo: 'datos/lista_precios_35.xlsx', nombre: 'Lista 35' }
 ];
 
 
