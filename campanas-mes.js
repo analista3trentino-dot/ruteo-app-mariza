@@ -148,3 +148,28 @@ const TACTICOS = {
       { accion: "6486", cod: "3371", productos: ["3371 Gran vino tinto - 750 ml"], compra: 11, bonif: 1, unidad: "und" } ] }
   ]
 };
+
+// =====================================================================
+//  VENDEDOR DE LA SEMANA (tarjeta en el inicio de la app)
+// ---------------------------------------------------------------------
+//  Se muestra sola desde "desde" hasta "hasta" (inclusive) y después se oculta.
+//  Muestra el nombre, la cartera y hasta 4 datos de su semana.
+//  Cada semana: cambiá las fechas, el nombre, la cartera y los datos.
+//  Para sacarla antes poné activo: false.
+// =====================================================================
+const VENDEDOR_SEMANA = {
+  activo: true,
+  estilo: "azul",                // diseño: "azul", "clara", "dorada" o "cinta"
+  desde: "2026-11-29",            // primer día que se muestra (AAAA-MM-DD)
+  hasta: "2026-12-05",            // último día que se muestra (sábado)
+  semana: "Semana 23 al 28 de nov.",
+  nombre: "Kevin Peralta",
+  cartera: "TR1331",              // si coincide con la cartera del celular, le dice "¡Sos vos!"
+  zona: "Rv. Asu-Lambare",
+  datos: [                         // hasta 4 datos (textos cortos)
+    { valor: "25,3 M", texto: "Facturación (Gs)" },
+    { valor: "302%",   texto: "Cuota semanal" },
+    { valor: "18",     texto: "Clientes con venta" },
+    { valor: "92%",    texto: "Ruta cumplida" }
+  ]
+};
