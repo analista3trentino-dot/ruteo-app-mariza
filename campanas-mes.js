@@ -166,10 +166,10 @@ const VENDEDOR_SEMANA = {
   nombre: "Kevin Peralta",
   cartera: "TR1331",              // si coincide con la cartera del celular, le dice "¡Sos vos!"
   zona: "Rv. Asu-Lambare",
-  datos: [                         // hasta 4 datos (textos cortos)
-    { valor: "25,3 M", texto: "Facturación (Gs)" },
-    { valor: "302%",   texto: "Cuota semanal" },
-    { valor: "18",     texto: "Clientes con venta" },
-    { valor: "92%",    texto: "Ruta cumplida" }
+  datos: [                         // hasta 4 datos (texto de una o dos palabras)
+    { valor: "25,3 M",  texto: "Facturación" },
+    { valor: "302%",   texto: "Compromiso" },
+    { valor: "18",     texto: "Clientes" },
+    { valor: "92%",    texto: "Ruta" }
   ]
 };
