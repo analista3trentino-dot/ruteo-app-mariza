@@ -119,11 +119,12 @@
   .vs-azul .vs-arr{display:flex;align-items:center;padding-right:84px;min-height:58px}
   .vs-azul .vs-l>small{display:inline-flex;align-items:center;gap:5px;color:#E7C873}
   .vs-azul .vs-l>b{color:#fff;font-size:1.12rem}
-  .vs-azul .vs-sub{color:#B9C6DD}
+  .vs-azul .vs-sub{color:#DCE5F5}
   .vs-azul .vs-fila{position:relative;margin-top:10px;padding:8px 0 0;border-top:1px solid rgba(255,255,255,.12)}
   .vs-azul .vs-fila span+span{border-left:1px solid rgba(255,255,255,.12)}
   .vs-azul .vs-fila b{color:#fff}
-  .vs-azul .vs-fila small{color:#A9B7CE}
+  .vs-azul .vs-fila small{margin-top:3px;font-size:.56rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;color:#DCE5F5}
+  .vs-azul .vs-fila b{font-size:.95rem}
   .vs-tw{animation:vsTw 2.6s ease-in-out 3}
   .vs-tw.d2{animation-delay:.8s}.vs-tw.d3{animation-delay:1.5s}
   @keyframes vsTw{0%,100%{opacity:1}50%{opacity:.25}}
