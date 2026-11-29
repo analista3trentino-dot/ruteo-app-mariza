@@ -138,9 +138,13 @@
 <!-- Mapa -->
 <!-- Ruteo de respaldo (la app usa el Excel de ruteo más nuevo de GitHub) -->
 <script src="compat.js?v=20261120d"></script>
+<!-- Contraseñas (compara huellas, no texto) -->
+<script src="seguridad.js?v=20261129a"></script>
 <script defer src="data.js?v=20261118b"></script>
 <!-- Clave de supervisores -->
-<script defer src="config.js?v=20261118b"></script>
+<script defer src="config.js?v=20261129a"></script>
+<!-- Campañas del mes: foco, potenciales, tácticos, encuesta -->
+<script defer src="campanas-mes.js?v=20261129a"></script>
 <!-- Nombres de vendedores (opcional) -->
 <script defer src="vendedores.js?v=20261118b"></script>
 <!-- Lector de Excel -->
@@ -171,7 +175,7 @@
 <!-- Anomalías de vendedores (las carga el supervisor) -->
 <script defer src="anomalias.js?v=20261118b"></script>
 <!-- Avisos (campanita) -->
-<script defer src="encuesta.js?v=20261118b"></script>
+<script defer src="encuesta.js?v=20261129a"></script>
 <script defer src="recibidos.js?v=20261118b"></script>
 <script defer src="control.js?v=20261120d"></script>
 <script defer src="foco.js?v=20261118b"></script>
@@ -181,7 +185,7 @@
 <script defer src="resumen.js?v=20261120d"></script>
 <script defer src="avisos.js?v=20261118d"></script>
 <!-- Lógica de la aplicación -->
-<script defer src="app.js?v=20261120d"></script>
+<script defer src="app.js?v=20261129a"></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
 </html>
