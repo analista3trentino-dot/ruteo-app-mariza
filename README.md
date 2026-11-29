@@ -2,6 +2,11 @@
 
 App web publicada en GitHub Pages: https://analista3trentino-dot.github.io/ruteo-app-mariza/
 
+**Links directos**
+
+- 📱 La app: https://analista3trentino-dot.github.io/ruteo-app-mariza/
+- 🔑 Generar contraseña para un vendedor nuevo: https://analista3trentino-dot.github.io/ruteo-app-mariza/herramientas/generar-clave.html
+
 ## Cómo está ordenado
 
 | Carpeta / archivo | Qué hay |
