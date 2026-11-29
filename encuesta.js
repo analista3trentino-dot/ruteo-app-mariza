@@ -136,7 +136,7 @@ const ENCUESTA_PREGUNTAS = [
     c.querySelectorAll('[data-sup]').forEach(b => b.onclick = () => { S.sup = b.dataset.sup; c.querySelectorAll('[data-sup]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('enClave').hidden = false; $('enClaveIn').value = ''; $('enClaveIn').focus(); });
     $('enClave').onsubmit = e => {
       e.preventDefault();
-      if ($('enClaveIn').value.trim() !== String(CL[S.sup] || '').trim() || !CL[S.sup]){ $('enErr').hidden = false; return; }
+      if (!CL[S.sup] || !window.Claves.coincide($('enClaveIn').value, CL[S.sup])){ $('enErr').hidden = false; return; }
       S.codigo = S.sup; S.nombre = nom(L[S.sup] || S.sup); S.paso = 0; pintar();
     };
     c.querySelector('[data-atras]').onclick = () => { S.rol = ''; S.sup = ''; identidad(); };
