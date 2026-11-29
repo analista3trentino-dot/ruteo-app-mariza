@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generar huella de contraseña · Ruteo TR1</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;background:#F3F5F9;color:#0C1A2E;margin:0;padding:24px}
+  .caja{max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 8px 24px -12px rgba(12,26,46,.25)}
+  h1{font-size:1.25rem;margin:0 0 4px}
+  p.sub{margin:0 0 18px;color:#55657E;font-size:.92rem}
+  label{display:block;font-weight:600;margin:14px 0 6px}
+  input,select{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid #C9D2E0;border-radius:10px}
+  .res{margin-top:20px;background:#0C1A2E;color:#fff;border-radius:10px;padding:14px;font:15px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;min-height:22px}
+  button{margin-top:12px;font:600 15px system-ui;background:#2E5BFF;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+  .nota{font-size:.85rem;color:#55657E;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="caja">
+  <h1>Generar huella de contraseña</h1>
+  <p class="sub">Para un vendedor nuevo o una contraseña nueva. Funciona sin internet y no se guarda nada.</p>
+
+  <label for="rol">¿Para quién es?</label>
+  <select id="rol">
+    <option value="v">Vendedor</option>
+    <option value="s">Supervisor</option>
+    <option value="j">Jefatura</option>
+  </select>
+
+  <label for="cod" id="codLbl">Código de cartera (ej. TR1338)</label>
+  <input id="cod" autocomplete="off" placeholder="TR1338">
+
+  <label for="clave">Contraseña</label>
+  <input id="clave" autocomplete="off" placeholder="la contraseña que va a usar">
+
+  <div class="res" id="res">Escribí los datos de arriba…</div>
+  <button type="button" id="copiar">Copiar línea</button>
+
+  <p class="nota">Pegá la línea en <b>config.js</b>, dentro de la lista que corresponde
+  (vendedores: <code>CLAVES_VENDEDOR</code>; supervisores: <code>CLAVES_SUPERVISORES</code>;
+  jefatura: reemplazá el valor de <code>CLAVE_JEFATURA</code>). Si el código ya existe, reemplazá su línea.
+  Las contraseñas de vendedores no distinguen mayúsculas.</p>
+</div>
+<script>
+  // Misma huella que usa la app (seguridad.js)
+  const huella = t => { let h = 5381; for (const ch of String(t)) h = ((h << 5) + h + ch.charCodeAt(0)) | 0; return 'k' + (h >>> 0).toString(36); };
+  const $ = id => document.getElementById(id);
+  function calcular(){
+    const rol = $('rol').value, cod = $('cod').value.trim().toUpperCase();
+    let clave = $('clave').value.trim();
+    $('cod').parentNode && ($('cod').style.display = $('codLbl').style.display = rol === 'j' ? 'none' : '');
+    $('codLbl').textContent = rol === 's' ? 'Código del supervisor (ej. TR13)' : 'Código de cartera (ej. TR1338)';
+    if (!clave || (rol !== 'j' && !cod)) { $('res').textContent = 'Escribí los datos de arriba…'; return; }
+    if (rol === 'v') clave = clave.toLowerCase();
+    const h = 'h:' + huella(clave);
+    $('res').textContent = rol === 'j' ? `const CLAVE_JEFATURA = '${h}';` : `"${cod}": "${h}",`;
+  }
+  ['rol','cod','clave'].forEach(id => $(id).addEventListener('input', calcular));
+  $('copiar').onclick = () => {
+    const t = $('res').textContent; if (/^Escrib/.test(t)) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copiar').textContent = '¡Copiado!'; setTimeout(() => $('copiar').textContent = 'Copiar línea', 1500); })
+      .catch(() => { const r = document.createRange(); r.selectNodeContents($('res')); getSelection().removeAllRanges(); getSelection().addRange(r); });
+  };
+</script>
+</body>
+</html>
