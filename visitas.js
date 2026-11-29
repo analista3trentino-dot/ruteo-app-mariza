@@ -11,7 +11,7 @@
 // =====================================================================
 
 const CARPETA_VISITAS = '';   // '' = página principal del repositorio
-const ARCHIVO_VISITAS = 'visitas.xlsx';   // respaldo: si no hay carpeta, busca este archivo
+const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, busca este archivo
 
 
 // ---------------------------------------------------------------------
