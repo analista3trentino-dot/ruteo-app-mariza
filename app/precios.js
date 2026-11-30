@@ -119,20 +119,40 @@ const LISTAS_PRECIOS = [
     const m = s.match(/(\d{2,3})(?!.*\d)/); return m ? m[1] : '';
   }
 
+  // Descarga la lista usando la copia guardada en el celular y, si hace falta, un segundo servidor;
+  // si falla por la señal, reintenta una vez
+  async function leerLista(f) {
+    const A = window.Archivos;
+    for (let intento = 0; ; intento++) {
+      try {
+        if (A && A.bajar && f.sha) return await window.leerExcel(f.url, COLS, await A.bajar(f));
+        return await window.leerExcel(f.url, COLS);
+      } catch (e) {
+        if ((e && e.formato) || intento >= 1) throw e;
+        await new Promise(r => setTimeout(r, 1500));
+      }
+    }
+  }
+  let sinRed = false;
+
   function cargar() {
     if (productos || cargando) return cargando;
+    sinRed = false;
     cargando = (async () => {
       const fs = await fuentes();
       const tomadas = new Map();   // id de lista -> filas (del archivo más nuevo)
-      const fallas = [];
+      const fallas = []; sinRed = false;
       for (const f of fs) {
         // si ya se sabe qué listas trae este archivo y todas vienen en uno más nuevo, no se descarga
         if (f.ids && f.ids.every(id => tomadas.has(id))) continue;
         let filas;
         const T = window.Archivos && window.Archivos.tipo;
         let hoja = '';
-        try { const x = await window.leerExcel(f.url, COLS); filas = x.filas; hoja = x.hoja || ''; }
-        catch (e) { if (T && f.sha) T.guardar(f.sha, 'precios', false); else fallas.push(f.archivo); continue; }
+        try { const x = await leerLista(f); filas = x.filas; hoja = x.hoja || ''; }
+        catch (e) {
+          if (e && e.formato) { if (T && f.sha) T.guardar(f.sha, 'precios', false); continue; }   // no es una lista de precios
+          sinRed = true; fallas.push(f.archivo); continue;                                         // no se pudo descargar (señal)
+        }
         const porLista = new Map();
         filas.forEach(r => {
           // de qué lista es: columna cod_lista_precio, o el nombre de la hoja (ej. "LP 35"), o el nombre del archivo
@@ -158,9 +178,10 @@ const LISTAS_PRECIOS = [
         p.precios[L.id] = { u: num(f['precio unitario']), c: num(f['precio caja']) };
       }));
       productos = [...map.values()];
-      if (!productos.length) error = fallas.length ? 'No se pudo leer: ' + fallas.join(', ') : 'Todavía no se subió ninguna lista de precios.';
-      else if (fallas.length) error = 'No se pudo leer: ' + fallas.join(', ');
+      if (!productos.length) error = sinRed ? '' : 'Todavía no se subió ninguna lista de precios.';
+      else error = sinRed ? 'Algunas listas pueden no estar al día (señal débil).' : '';
       cargando = null;
+      if (!productos.length && sinRed) productos = null;   // así se vuelve a intentar al reabrir
       pintar();
     })();
     return cargando;
@@ -279,7 +300,13 @@ const LISTAS_PRECIOS = [
     if (!armado) return;
     const lista = $('pvLista');
     $('pvLimpiar').classList.toggle('show', !!filtro.q);
-    if (!productos) { lista.innerHTML = `<div class="pv-state"><b>Cargando precios…</b></div>`; return; }
+    if (!productos && !cargando && sinRed) {
+      $('pvResumen').textContent = 'No se pudieron descargar los precios.';
+      lista.innerHTML = `<div class="pv-state"><b>No se pudo conectar</b><span>Parece que la señal está débil. Revisá la conexión y volvé a intentar.</span><button type="button" class="clear-btn" id="pvReintentar">Reintentar</button></div>`;
+      $('pvReintentar').onclick = () => { if (window.Archivos && window.Archivos.olvidar) window.Archivos.olvidar(); cargar(); pintar(); };
+      return;
+    }
+    if (!productos) { $('pvResumen').textContent = 'Cargando precios…'; lista.innerHTML = `<div class="pv-state"><b>Cargando precios…</b></div>`; return; }
     if (!productos.length) {
       $('pvResumen').textContent = 'No se pudieron cargar los precios.';
       lista.innerHTML = `<div class="pv-state"><b>No hay lista de precios para mostrar</b><span>Subí a GitHub el listado de precios del sistema. (${esc(error)})</span></div>`;
