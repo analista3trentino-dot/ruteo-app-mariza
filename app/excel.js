@@ -47,13 +47,14 @@
    * - filas: lista de objetos { columna: valor }.
    * - fecha: última modificación del archivo según el servidor (si existe).
    */
-  async function leerExcel(url, columnas) {
+  async function leerExcel(url, columnas, bufDado) {
+    // bufDado: el archivo ya descargado (por ejemplo, desde la copia guardada en el celular)
     const [XLSX, resp] = await Promise.all([
       cargarLibreria(),
-      fetch(url, { cache: 'no-cache' })
+      bufDado ? null : fetch(url, { cache: 'no-cache' })
     ]);
-    if (!resp.ok) throw new Error(`No se encontró el archivo "${url}"`);
-    const buf = await resp.arrayBuffer();
+    if (resp && !resp.ok) throw new Error(`No se encontró el archivo "${url}"`);
+    const buf = bufDado || await resp.arrayBuffer();
     const wb = abrirLibro(XLSX, buf);
     const req = columnas.map(norm);
     for (const nombreHoja of wb.SheetNames) {
@@ -68,12 +69,12 @@
             const o = {}; for (const c in idx) o[c] = String(r[idx[c]] == null ? '' : r[idx[c]]).trim();
             filas.push(o);
           }
-          const lm = resp.headers.get('last-modified');
+          const lm = resp ? resp.headers.get('last-modified') : null;
           return { filas, fecha: lm ? new Date(lm) : null, hoja: nombreHoja };
         }
       }
     }
-    throw new Error(`El archivo "${url}" no tiene las columnas: ${columnas.join(', ')}`);
+    const er = new Error(`El archivo "${url}" no tiene las columnas: ${columnas.join(', ')}`); er.formato = true; throw er;
   }
 
 
