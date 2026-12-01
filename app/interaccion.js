@@ -132,7 +132,7 @@
     const t0 = performance.now(), dur = 700; let ult = txt;
     (function paso(now){
       if (!el.isConnected || el.textContent !== ult) return;            // la app cambió el número: no tocar
-      const k = Math.min(1, (now - t0) / dur), v = fin * (1 - Math.pow(1 - k, 3));
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), v = fin * (1 - Math.pow(1 - k, 3));
       ult = k < 1 ? fmt(v) : txt; el.textContent = ult;
       if (k < 1) requestAnimationFrame(paso);
     })(t0);
