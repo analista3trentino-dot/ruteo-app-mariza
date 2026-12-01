@@ -7,14 +7,17 @@
    (la misma clave tiene que estar en config.js de la app).
    ===================================================================== */
 const CLAVE_APP = 'trentino-fotos-2026';
+// IA (Gemini de Google) para comparar la foto de góndola con la de la semana pasada.
+// Pegá tu clave entre las comillas (se saca gratis en https://aistudio.google.com/apikey).
+const GEMINI_CLAVE = 'PEGAR_TU_CLAVE_ACA';
 const CARPETA = 'Fotos Ruteo TR1';
 const MESES = ['01 Enero','02 Febrero','03 Marzo','04 Abril','05 Mayo','06 Junio','07 Julio','08 Agosto','09 Septiembre','10 Octubre','11 Noviembre','12 Diciembre'];
 const COL_FOTOS = ['Fecha','Hora','Supervisor','Vendedor','Nombre vendedor','Cliente','Código','PM','Tipo','Comentario','Enlace','ID'];
-const COL_GEST = ['Fecha','Hora','Supervisor','Vendedor','Nombre vendedor','Cliente','Código','PM','Acción','Marca','Categoría','Producto','Cód. artículo','Respuesta','Caras tenemos','Caras faltan','Comentario','Enlace foto','ID','Cargado por'];
+const COL_GEST = ['Fecha','Hora','Supervisor','Vendedor','Nombre vendedor','Cliente','Código','PM','Acción','Marca','Categoría','Producto','Cód. artículo','Respuesta','Caras tenemos','Caras faltan','Comentario','Enlace foto','ID','Cargado por','Análisis IA'];
 const COL_ANOM = ['Fecha','Supervisor','Vendedor','Nombre vendedor','Anomalía','Motivo','Justificó','Comentario','Enlace adjunto','ID','Registrado','Actualizado','Cargado por'];
 const COL_COMPE = ['Fecha','Hora','Supervisor','Vendedor','Nombre vendedor','Qué vio','Empresa/Marca','Producto','Precio Gs.','Cliente','Comentario','Enlace foto','ID'];
 const COL_ING = ['Fecha','Hora','Rol','Código','Nombre','Supervisor','Tipo','Dispositivo'];
-const VERSION_SCRIPT = '2026-11-18c';
+const VERSION_SCRIPT = '2026-12-01a';
 const TIPOS_INGRESO = ['Entró con contraseña', 'Abrió la app'];
 // Si una versión vieja del script guardó ingresos en la hoja Fotos, los pasa a la hoja Ingresos
 function moverIngresos(){
@@ -75,6 +78,11 @@ const tz = () => Session.getScriptTimeZone() || 'America/Asuncion';
 
 // Guardar una foto o un comentario de competencia
 function doPost(e) {
+  // Comparación con IA: no toca la planilla, así que no espera turno
+  try {
+    const d0 = JSON.parse(e.postData.contents);
+    if (d0.comparar){ if (d0.clave !== CLAVE_APP) return json({ok: false, error: 'clave'}); return json(compararIA(d0)); }
+  } catch (err) { return json({ok: false, error: String(err)}); }
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const d = JSON.parse(e.postData.contents);
@@ -123,7 +131,7 @@ function doPost(e) {
     // Gestión de un cliente TOP: varias filas de una vez
     if (d.gestion){
       const T2 = v => "'" + String(v == null ? '' : v), dia2 = Utilities.formatDate(f, tz(), 'yyyy-MM-dd'), hora2 = Utilities.formatDate(f, tz(), 'HH:mm'), id2 = Utilities.getUuid().slice(0, 8);
-      const filas = (d.filas || []).map(x => [T2(dia2), T2(hora2), T2(d.sup), T2(d.vendedor), T2(d.nomVendedor), T2(d.cliente), T2(d.codigo), T2(d.pm), T2(x.accion), T2(x.marca), T2(x.categoria), T2(x.producto), T2(x.art), T2(x.resp), x.tenemos === '' || x.tenemos == null ? '' : +x.tenemos, x.faltan === '' || x.faltan == null ? '' : +x.faltan, T2(x.com), x.enlace || '', T2(id2), T2(d.cargadoPor)]);
+      const filas = (d.filas || []).map(x => [T2(dia2), T2(hora2), T2(d.sup), T2(d.vendedor), T2(d.nomVendedor), T2(d.cliente), T2(d.codigo), T2(d.pm), T2(x.accion), T2(x.marca), T2(x.categoria), T2(x.producto), T2(x.art), T2(x.resp), x.tenemos === '' || x.tenemos == null ? '' : +x.tenemos, x.faltan === '' || x.faltan == null ? '' : +x.faltan, T2(x.com), x.enlace || '', T2(id2), T2(d.cargadoPor), T2(x.ia)]);
       if (filas.length){ const sh = planilla().getSheetByName('Gestion TOP'); sh.getRange(sh.getLastRow() + 1, 1, filas.length, COL_GEST.length).setValues(filas); }
       return json({ok: true, id: id2, filas: filas.length});
     }
@@ -161,7 +169,7 @@ function doGet(e) {
     });
     return json({ok: true, fotos: out});
   }
-  if (q.accion === 'version') return json({ok: true, version: VERSION_SCRIPT});
+  if (q.accion === 'version') return json({ok: true, version: VERSION_SCRIPT, ia: claveIA() ? true : false});
   if (q.accion === 'ingresos'){
     try { moverIngresos(); } catch (err) {}
     const sh = planilla().getSheetByName('Ingresos'); if (!sh || sh.getLastRow() < 2) return json({ok: true, ingresos: []});
@@ -214,3 +222,66 @@ function imagenesMarcas(carpetaId){
   try { cache.put(k, JSON.stringify(res), 21600); } catch (e) {}
   return res;
 }
+
+// ===================================================================
+//  IA: compara la foto de góndola de hoy con la de la semana pasada
+// ===================================================================
+function claveIA(){ const k = String(GEMINI_CLAVE || '').trim(); return k.length > 20 && !/PEGAR/.test(k) ? k : ''; }
+// Modelos a probar, en orden: el "flash-lite" más nuevo (rápido), el "flash" más nuevo y los "latest".
+// Se elige solo con tu clave (los nombres de Gemini cambian con el tiempo) y se recuerda 3 días.
+function modelosIA(forzar){
+  const props = PropertiesService.getScriptProperties(), guardado = props.getProperty('MODELOS_IA'), cuando = +props.getProperty('MODELOS_IA_T') || 0;
+  if (!forzar && guardado && Date.now() - cuando < 3 * 864e5) return JSON.parse(guardado);
+  let lista = [];
+  try {
+    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(claveIA()), {muteHttpExceptions: true});
+    const ms = (JSON.parse(r.getContentText()).models || [])
+      .filter(m => (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0)
+      .map(m => String(m.name).replace('models/', ''));
+    const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+    const de = re => ms.filter(n => re.test(n)).sort((a, b) => ver(b) - ver(a));
+    lista = de(/^gemini-\d+(\.\d+)?-flash-lite$/).slice(0, 2).concat(de(/^gemini-\d+(\.\d+)?-flash$/).slice(0, 2));
+  } catch (err) {}
+  lista = lista.concat(['gemini-flash-lite-latest', 'gemini-flash-latest']).filter((n, i, a) => a.indexOf(n) === i);
+  props.setProperty('MODELOS_IA', JSON.stringify(lista)); props.setProperty('MODELOS_IA_T', String(Date.now()));
+  return lista;
+}
+function compararIA(d){
+  if (!claveIA()) return {ok: false, error: 'sin-clave'};
+  let antes;
+  try { antes = DriveApp.getFileById(d.antes).getBlob(); } catch (err) { return {ok: false, error: 'No se encontró la foto de la semana pasada'}; }
+  const marca = String(d.marca || ''), cat = String(d.categoria || ''), crit = String(d.criterio || '');
+  const texto = 'Sos un auditor de trade marketing de Trentino S.A. (Paraguay). Te paso DOS fotos de la misma góndola de un cliente: ' +
+    'la primera es de la SEMANA PASADA y la segunda es de HOY. Analizá SOLO la marca "' + marca + '" en la categoría "' + cat + '".' +
+    (crit ? ' Criterio de exhibición esperado: ' + crit + '.' : '') +
+    ' Compará: cantidad de caras (frentes) visibles de la marca, en cuántos estantes está, altura (a la altura de los ojos es mejor), orden y bloque de marca, huecos o faltantes, y precios visibles si los hay.' +
+    ' Si las fotos no muestran la misma góndola o no se ve la marca, usá veredicto "no_comparable".' +
+    ' Respondé SOLO en JSON con este formato: {"veredicto":"mejoro|igual|empeoro|no_comparable","titulo":"frase corta en español",' +
+    '"caras_antes":numero o null,"caras_ahora":numero o null,"puntos":[{"tipo":"bien|mal|ojo","texto":"frase corta"}],"sugerencia":"una acción concreta para el vendedor"}. Máximo 4 puntos, frases de menos de 12 palabras, en español de Paraguay.';
+  const cuerpo = {contents: [{parts: [
+      {text: texto},
+      {text: 'FOTO 1 — SEMANA PASADA:'}, {inline_data: {mime_type: antes.getContentType() || 'image/jpeg', data: Utilities.base64Encode(antes.getBytes())}},
+      {text: 'FOTO 2 — HOY:'}, {inline_data: {mime_type: 'image/jpeg', data: String(d.imagen || '')}}]}],
+    generationConfig: {responseMimeType: 'application/json', temperature: 0.2}};
+  const pedir = modelo => UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent?key=' + encodeURIComponent(claveIA()),
+    {method: 'post', contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true});
+  // Si un modelo está saturado (503/429) o ya no existe (404), prueba el siguiente
+  let lista = modelosIA(false), r = null, modelo = '', inicio = Date.now(), renovada = false;
+  for (let i = 0; i < lista.length && Date.now() - inicio < 70000; i++){
+    modelo = lista[i]; r = pedir(modelo); const c = r.getResponseCode();
+    if (c === 200) break;
+    if (c === 404 && !renovada){ renovada = true; lista = modelosIA(true); i = -1; continue; }
+    if (c !== 503 && c !== 429 && c !== 404 && c !== 500) break;
+  }
+  if (!r || r.getResponseCode() !== 200){
+    const c = r ? r.getResponseCode() : 0;
+    return {ok: false, error: c === 503 || c === 429 ? 'La IA de Google está saturada en este momento. Probá de nuevo en un rato.' : 'IA ' + c + ': ' + (r ? r.getContentText().slice(0, 160) : '')};
+  }
+  try {
+    const j = JSON.parse(r.getContentText()), parts = ((j.candidates || [])[0] || {}).content || {};
+    const txt = (parts.parts || []).map(p => p.text || '').join('').replace(/^```json|```$/g, '').trim();
+    const res = JSON.parse(txt); res.ok = true; res.modelo = modelo; return res;
+  } catch (err) { return {ok: false, error: 'La IA respondió algo que no se pudo leer'}; }
+}
+// Para probar desde el editor: elegí esta función y tocá ▶ Ejecutar. Muestra el modelo elegido.
+function PROBAR_IA(){ Logger.log(claveIA() ? 'Clave OK · modelos: ' + modelosIA(true).join(', ') : 'Falta pegar la clave en GEMINI_CLAVE'); }
