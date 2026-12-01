@@ -615,9 +615,9 @@
       const grupos = base.filter(c => c.cl.some(cl => cl._top)).map(c => ({c, cls: c.cl.filter(cl => cl._top).sort((x, y) => String(x[2]).localeCompare(String(y[2])))}));
       lista = grupos.length ? grupos.map(g => {
         const sem = F ? F.semanaDe(g.c.vc) : null, hechos = sem ? Math.min(sem.size, g.cls.length) : null;
-        return `<section class="tp-grupo">
-          <button type="button" class="tp-gcab" data-vc="${esc(g.c.vc)}"><span class="tv-dot" style="--c:${supColor[g.c.sup] || '#2E5BFF'}"></span>
-            <span class="tp-fn"><b>${esc(g.c.vc)} <span>${esc(isVacante(g.c) ? 'Vacante' : shortName(g.c))}</span></b><small>${g.cls.length} ${g.cls.length === 1 ? 'cliente top' : 'clientes top'}</small></span>
+        return `<section class="tp-grupo" style="--c:${supColor[g.c.sup] || '#2E5BFF'}">
+          <button type="button" class="tp-gcab" data-vc="${esc(g.c.vc)}"><span class="tp-gav">${esc(initials(g.c))}</span>
+            <span class="tp-fn"><em>Vendedor</em><b>${esc(g.c.vc)} <span>${esc(isVacante(g.c) ? 'Vacante' : shortName(g.c))}</span></b><small>${ICON.star}${g.cls.length} ${g.cls.length === 1 ? 'cliente top' : 'clientes top'}</small></span>
             ${hechos !== null ? `<span class="tp-foto${hechos >= g.cls.length ? ' full' : hechos ? '' : ' cero'}" title="Clientes top con foto esta semana">${F.icono}${hechos}/${g.cls.length}</span>` : ''}
             ${ICON.chev}</button>
           ${g.cls.map(cl => {
@@ -644,7 +644,6 @@
         <p>${esc(quien)} <b>${totCli}</b> ${totCli === 1 ? 'cliente top' : 'clientes top'}. Cada semana, una ficha por cliente: <b>ampliación</b>, <b>reposición</b> con foto e <b>ingreso</b>.</p>
       </div>
       <div id="fotosTop"></div>
-      ${MODO_VENDEDOR ? '' : '<div id="tfAnalisis"></div>'}
       <h3 class="tp-h">${MODO_VENDEDOR ? 'Tu semana' : 'Todos los clientes top'}</h3>
       ${MODO_VENDEDOR ? dias : ''}
       <div class="tp-lista">${lista}</div>
