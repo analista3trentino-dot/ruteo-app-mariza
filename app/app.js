@@ -40,6 +40,9 @@
   const TEL = (typeof TELEFONO_CLAVES !== 'undefined' ? String(TELEFONO_CLAVES) : '').replace(/\D/g, '');
   const TEL_LINDO = TEL.replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
   const TEL_WA = TEL ? 'https://wa.me/595' + TEL.replace(/^0/, '') + '?text=' + encodeURIComponent('Hola Mariza, necesito mi contraseña de la app Ruteo TR1. Mi cartera es: ') : '';
+  const TEL_SOP = TEL ? 'https://wa.me/595' + TEL.replace(/^0/, '') + '?text=' + encodeURIComponent('Hola Mariza, tengo una consulta sobre la app Ruteo TR1: ') : '';
+  const ICO_WA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+  const soporteBtn = () => TEL_SOP ? `<a class="po-soporte" href="${TEL_SOP}" target="_blank" rel="noopener" aria-label="Soporte por WhatsApp"><span class="po-sop-i">${ICO_WA}</span><span class="po-sop-t"><small>¿Dudas con la app?</small><b>Soporte</b></span></a>` : '';
   const ayudaTel = (corto) => TEL ? `<div class="po-tel${corto ? ' corto' : ''}"><span class="po-tel-i">📞</span><span>${corto ? '¿No tenés tu contraseña?' : '¿Sos vendedor y no tenés tu contraseña?'} Pedila a la analista <b>Mariza</b></span><a href="${TEL_WA}" target="_blank" rel="noopener">${esc(TEL_LINDO)}</a></div>` : '';
   const jefValido = () => { if (!CLAVE_J) return true; try { return localStorage.getItem(CLAVE_JOK) === huella(CLAVE_J); } catch(e){ return false; } };
   let GUARDADA = leerGuardada();
@@ -732,7 +735,7 @@
         <div class="po-brillo"></div>
       </div>
       <div class="po-cont">
-        <div class="po-logo"><img src="imagenes/logo-trentino.png" alt="Trentino S.A." /></div>
+        <div class="po-arriba"><div class="po-logo"><img src="imagenes/logo-trentino.png" alt="Trentino S.A." /></div>${soporteBtn()}</div>
         <p class="po-app">Ruteo <span>TR1</span></p>
         <h1 class="po-tit">${esc(SALUDO())}${NOMBRE_PILA() ? ', ' + esc(NOMBRE_PILA()) : ''}!</h1>
         <p class="po-fecha">Hoy es ${esc(FECHA_LARGA)}</p>
@@ -751,7 +754,6 @@
           <p class="po-err" id="poErr" hidden>La clave no es correcta.</p>
           <div id="poTel" hidden>${ayudaTel(true)}</div>
         </form>
-        ${ayudaTel(false)}
         <p class="po-pie">Ruteo actualizado al ${esc(GEN_DATE)} · Trentino S.A.</p>
       </div>`;
     document.body.appendChild(box);
