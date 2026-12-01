@@ -81,16 +81,30 @@
   // ---------- Datos ----------
   function equipo(k){ const r = RU(); return (r.carteras || []).filter(c => (k === 'TODOS' ? /^TR/.test(c.sup) : c.sup === k) && (ui.vc === 'TODAS' || c.vc === ui.vc)); }
   function supsDe(k){ const r = RU(); return k === 'TODOS' ? (r.sups || []).filter(s => /^TR/.test(s.k)).map(s => s.k) : [k]; }
+  // Semana (lunes) de una fecha y foto de reposición anterior de la misma marca y categoría
+  const lunesDe = f => { const d = deIso(f) || new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+  const leerIA = t => { try { const o = JSON.parse(t || ''); return o && o.v ? o : null; } catch(e){ return null; } };
+  function anterior(todas, g){
+    const desde = lunesDe(g.Fecha); let m = null;
+    todas.forEach(x => {
+      if (x['Código'] !== g['Código'] || x['Acción'] !== 'Reposición' || x.Marca !== g.Marca || x['Categoría'] !== g['Categoría'] || x.Fecha >= desde) return;
+      const id = idFoto(x['Enlace foto']); if (id && (!m || x.Fecha > m.f)) m = {id, f: x.Fecha};
+    });
+    return m;
+  }
   function fotosDe(supK, P){
     const Fo = F(); if (!Fo) return [];
+    const todasG = Fo.gestion ? Fo.gestion() : [];
     const en = r => r.Fecha >= P.d && r.Fecha <= P.h && r.Supervisor === supK && (ui.vc === 'TODAS' || r.Vendedor === ui.vc);
     const gest = (Fo.gestion ? Fo.gestion() : []).filter(en);
     const out = [];
     (Fo.todasFotos ? Fo.todasFotos() : []).filter(en).forEach(r => {
       const id = idFoto(r.Enlace); if (!id) return;
       const g = gest.find(x => idFoto(x['Enlace foto']) === id);
+      const esRep = g && g['Acción'] === 'Reposición';
       out.push({id, f: r.Fecha, h: r.Hora, tipo: r.Tipo === 'Reposición' ? 'Ficha TOP · Reposición' : 'Foto · ' + (r.Tipo || ''), cli: cliNom(r.Cliente), cod: r['Código'], vc: r.Vendedor, vn: r['Nombre vendedor'], de: quien(r),
-        com: r.Comentario, extra: g ? [g.Marca + ' · ' + g['Categoría'], g.Respuesta, g['Caras tenemos'] !== '' && g['Caras tenemos'] != null ? `Tenemos ${g['Caras tenemos']} caras · faltan ${g['Caras faltan']}` : ''].filter(Boolean) : [], color: r.Tipo === 'Reposición' ? 'E8A10C' : '2E5BFF'});
+        com: r.Comentario, extra: g ? [g.Marca + ' · ' + g['Categoría'], g.Respuesta, g['Caras tenemos'] !== '' && g['Caras tenemos'] != null ? `Tenemos ${g['Caras tenemos']} caras · faltan ${g['Caras faltan']}` : ''].filter(Boolean) : [], color: r.Tipo === 'Reposición' ? 'E8A10C' : '2E5BFF',
+        cat: esRep ? g.Marca + ' · ' + g['Categoría'] : '', prev: esRep ? anterior(todasG, g) : null, ia: esRep ? leerIA(g['Análisis IA']) : null});
     });
     (Fo.compeSemana && Fo.todasCompe ? Fo.todasCompe() : []).filter(en).forEach(r => {
       const id = idFoto(r['Enlace foto']); if (!id) return;
@@ -126,15 +140,54 @@
   const aDataURL = src => fetch(src).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); })).catch(() => '');
 
   // ---------- PowerPoint ----------
+  // Diapositiva Antes / Después (reposición con foto de una semana anterior), con el análisis de la IA si lo hay
+  const VER = {mejoro: ['▲ MEJORÓ', '0E8A5F', 'E9FBF3'], igual: ['= IGUAL', '5B6B85', 'F1F4F9'], empeoro: ['▼ EMPEORÓ', 'D6336C', 'FDECF1'], no_comparable: ['? NO COMPARABLE', 'B7791F', 'FFF6E0']};
+  async function antesDespues(pres, s, x, imgs, r, g, num, total){
+    const NAV = '0C1A2E';
+    s.background = {color: 'FFFFFF'};
+    s.addShape(pres.shapes.RECTANGLE, {x: 0, y: 0, w: 13.33, h: 1.05, fill: {color: NAV}, line: {color: NAV}});
+    s.addText(x.cat + ' — Antes / Después', {x: 0.4, y: 0.12, w: 9.6, h: 0.5, fontFace: 'Arial', fontSize: 22, bold: true, color: 'FFFFFF', fit: 'shrink'});
+    s.addText(`${x.cli} · ${x.vc} ${nom2(x.vn)} · ${(r.supLabel || {})[g.k] || g.k}`, {x: 0.4, y: 0.6, w: 9.6, h: 0.35, fontFace: 'Arial', fontSize: 13, color: 'A9B7CE', fit: 'shrink'});
+    const V = x.ia ? (VER[x.ia.v] || VER.no_comparable) : null;
+    if (V){ s.addShape(pres.shapes.ROUNDED_RECTANGLE, {x: 10.4, y: 0.27, w: 2.55, h: 0.52, fill: {color: V[1]}, line: {color: V[1]}, rectRadius: 0.26}); s.addText(V[0], {x: 10.4, y: 0.27, w: 2.55, h: 0.52, align: 'center', valign: 'middle', fontFace: 'Arial', fontSize: 15, bold: true, color: 'FFFFFF'}); }
+    const caja = async (id, X, etiqueta, fecha, color) => {
+      const BX = X, BY = 1.3, BW = 4.05, BH = 5.25;
+      s.addShape(pres.shapes.RECTANGLE, {x: BX, y: BY, w: BW, h: BH, fill: {color: 'EEF1F6'}, line: {color: 'E3E8F0'}});
+      const src = imgs[id];
+      if (src){ const m = await medir(src), k = Math.min(BW / m.w, BH / m.h), w = m.w * k, h = m.h * k; s.addImage({data: src, x: BX + (BW - w) / 2, y: BY + (BH - h) / 2, w, h}); }
+      else s.addText('No se pudo traer la foto', {x: BX, y: BY, w: BW, h: BH, align: 'center', valign: 'middle', fontFace: 'Arial', fontSize: 13, color: '5B6B85'});
+      s.addShape(pres.shapes.ROUNDED_RECTANGLE, {x: BX, y: 6.68, w: 1.35, h: 0.4, fill: {color}, line: {color}, rectRadius: 0.08});
+      s.addText(etiqueta, {x: BX, y: 6.68, w: 1.35, h: 0.4, align: 'center', valign: 'middle', fontFace: 'Arial', fontSize: 12, bold: true, color: 'FFFFFF'});
+      s.addText(fecha, {x: BX + 1.45, y: 6.68, w: 2.6, h: 0.4, valign: 'middle', fontFace: 'Arial', fontSize: 12, color: '5B6B85'});
+    };
+    await caja(x.prev.id, 0.4, 'ANTES', corto(x.prev.f), NAV);
+    await caja(x.id, 4.6, 'DESPUÉS', corto(x.f) + (x.h ? ' · ' + x.h : ''), '0E8A5F');
+    // panel derecho
+    const PX = 8.9, PW = 4.05;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, {x: PX, y: 1.3, w: PW, h: 5.78, fill: {color: V ? V[2] : 'F4F6FA'}, line: {color: V ? V[1] : 'DDE3EC', width: 1.5}, rectRadius: 0.1});
+    if (x.ia){
+      const ia = x.ia, t = [{text: 'Análisis IA', options: {fontSize: 18, bold: true, color: V[1], breakLine: true}}, {text: ia.t || '', options: {fontSize: 12, color: '3D4F6A', breakLine: true}}];
+      if (ia.a != null && ia.n != null) t.push({text: `Caras: ${ia.a} → ${ia.n}${ia.n !== ia.a ? ' (' + (ia.n > ia.a ? '+' : '') + (ia.n - ia.a) + ')' : ''}`, options: {fontSize: 16, bold: true, color: '1C2A44', breakLine: true, paraSpaceBefore: 8}});
+      const IC = {bien: '🟢', mal: '🔴', ojo: '🟡'};
+      (ia.p || []).forEach(p => t.push({text: (IC[p[0]] || '•') + ' ' + p[1], options: {fontSize: 13, color: '1C2A44', breakLine: true, paraSpaceBefore: 6}}));
+      if (ia.s) t.push({text: '💡 ' + ia.s, options: {fontSize: 13, italic: true, color: '2C4A3E', paraSpaceBefore: 10}});
+      s.addText(t, {x: PX + 0.2, y: 1.45, w: PW - 0.4, h: 5.45, fontFace: 'Arial', valign: 'top', fit: 'shrink'});
+    } else {
+      const filas = x.extra.slice(1);
+      s.addText([{text: 'Control del supervisor', options: {fontSize: 16, bold: true, color: NAV, breakLine: true}}].concat(filas.map(t => ({text: t, options: {fontSize: 13, color: '1C2A44', breakLine: true, paraSpaceBefore: 6}}))).concat([{text: 'Sin análisis IA para esta foto.', options: {fontSize: 11, italic: true, color: '8090AA', paraSpaceBefore: 10}}]),
+        {x: PX + 0.2, y: 1.45, w: PW - 0.4, h: 5.45, fontFace: 'Arial', valign: 'top', fit: 'shrink'});
+    }
+    s.addText(`Envió ${x.de} · ${num} de ${total}`, {x: PX, y: 7.12, w: PW, h: 0.28, fontFace: 'Arial', fontSize: 10, color: '8090AA', align: 'right'});
+  }
   async function ppt(){
     const P = periodo(ui.per), ks = supsDe(ui.sup);
     const grupos = ks.map(k => ({k, fotos: fotosDe(k, P)})).filter(g => g.fotos.length);
     const total = grupos.reduce((t, g) => t + g.fotos.length, 0);
     if (!total) return progreso(null, 'No hay fotos ' + (ui.vc !== 'TODAS' ? 'de la cartera ' + ui.vc : ui.sup === 'TODOS' ? 'de ningún supervisor' : 'de ' + (nom2(nombreSup(ui.sup)) || ui.sup)) + ' en ' + P.t.toLowerCase() + '.');
     progreso(0.02, 'Preparando el PowerPoint…');
-    await cargarScript('pptxgen.bundle.js?v=3.12.0', () => !!window.PptxGenJS).catch(() => cargarScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', () => !!window.PptxGenJS));
+    await cargarScript('app/pptxgen.bundle.js?v=3.12.0', () => !!window.PptxGenJS).catch(() => cargarScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', () => !!window.PptxGenJS));
     progreso(0.05, `Trayendo ${total} fotos…`);
-    const imgs = await traerFotos([...new Set(grupos.reduce((a, g) => a.concat(g.fotos.map(x => x.id)), []))], p => progreso(0.05 + p * 0.8, `Trayendo fotos… ${Math.round(p * total)} de ${total}`));
+    const imgs = await traerFotos([...new Set(grupos.reduce((a, g) => a.concat(g.fotos.map(x => x.id), g.fotos.filter(x => x.prev).map(x => x.prev.id)), []))], p => progreso(0.05 + p * 0.8, `Trayendo fotos… ${Math.round(p * total)} de ${total}`));
     const logo = await aDataURL('imagenes/logo-trentino.png');
     const pres = new window.PptxGenJS(); pres.layout = 'LAYOUT_WIDE'; pres.title = 'Fotos Ruteo TR1';
     const NAV = '0C1A2E', ORO = 'FFC53D', GRIS = '5B6B85';
@@ -164,6 +217,7 @@
       }
       for (const x of g.fotos){
         num++;
+        if (x.prev){ s = pres.addSlide(); await antesDespues(pres, s, x, imgs, r, g, num, total); continue; }
         s = pres.addSlide(); s.background = {color: 'F4F6FA'};
         // foto (contenida en su recuadro, sin deformar)
         const BX = 0.35, BY = 0.35, BW = 7.9, BH = 6.8;
