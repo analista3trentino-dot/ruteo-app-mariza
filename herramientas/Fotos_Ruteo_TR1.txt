@@ -17,7 +17,7 @@ const COL_GEST = ['Fecha','Hora','Supervisor','Vendedor','Nombre vendedor','Clie
 const COL_ANOM = ['Fecha','Supervisor','Vendedor','Nombre vendedor','Anomalía','Motivo','Justificó','Comentario','Enlace adjunto','ID','Registrado','Actualizado','Cargado por'];
 const COL_COMPE = ['Fecha','Hora','Supervisor','Vendedor','Nombre vendedor','Qué vio','Empresa/Marca','Producto','Precio Gs.','Cliente','Comentario','Enlace foto','ID'];
 const COL_ING = ['Fecha','Hora','Rol','Código','Nombre','Supervisor','Tipo','Dispositivo'];
-const VERSION_SCRIPT = '2026-12-01a';
+const VERSION_SCRIPT = '2026-12-01b';
 const TIPOS_INGRESO = ['Entró con contraseña', 'Abrió la app'];
 // Si una versión vieja del script guardó ingresos en la hoja Fotos, los pasa a la hoja Ingresos
 function moverIngresos(){
@@ -169,7 +169,7 @@ function doGet(e) {
     });
     return json({ok: true, fotos: out});
   }
-  if (q.accion === 'version') return json({ok: true, version: VERSION_SCRIPT, ia: claveIA() ? true : false});
+  if (q.accion === 'version') return json({ok: true, version: VERSION_SCRIPT, ia: claveIA() ? true : false, libre: true});
   if (q.accion === 'ingresos'){
     try { moverIngresos(); } catch (err) {}
     const sh = planilla().getSheetByName('Ingresos'); if (!sh || sh.getLastRow() < 2) return json({ok: true, ingresos: []});
@@ -249,19 +249,26 @@ function modelosIA(forzar){
 function compararIA(d){
   if (!claveIA()) return {ok: false, error: 'sin-clave'};
   let antes;
-  try { antes = DriveApp.getFileById(d.antes).getBlob(); } catch (err) { return {ok: false, error: 'No se encontró la foto de la semana pasada'}; }
-  const marca = String(d.marca || ''), cat = String(d.categoria || ''), crit = String(d.criterio || '');
-  const texto = 'Sos un auditor de trade marketing de Trentino S.A. (Paraguay). Te paso DOS fotos de la misma góndola de un cliente: ' +
-    'la primera es de la SEMANA PASADA y la segunda es de HOY. Analizá SOLO la marca "' + marca + '" en la categoría "' + cat + '".' +
-    (crit ? ' Criterio de exhibición esperado: ' + crit + '.' : '') +
-    ' Compará: cantidad de caras (frentes) visibles de la marca, en cuántos estantes está, altura (a la altura de los ojos es mejor), orden y bloque de marca, huecos o faltantes, y precios visibles si los hay.' +
-    ' Si las fotos no muestran la misma góndola o no se ve la marca, usá veredicto "no_comparable".' +
+  // Laboratorio del analista: las dos fotos vienen del celular (antes64) y no se guarda nada
+  try { antes = d.antes64 ? Utilities.newBlob(Utilities.base64Decode(d.antes64), 'image/jpeg', 'antes.jpg') : DriveApp.getFileById(d.antes).getBlob(); } catch (err) { return {ok: false, error: 'No se encontró la foto de la semana pasada'}; }
+  const marca = String(d.marca || ''), cat = String(d.categoria || ''), crit = String(d.criterio || ''), libre = d.libre != null;
+  const foco = String(d.libre || '').trim();
+  const texto = libre
+    ? 'Sos un auditor de trade marketing de Trentino S.A. (Paraguay). Te paso DOS fotos: la primera es el ANTES y la segunda es el AHORA. ' +
+      (foco ? 'Fijate especialmente en: "' + foco + '". ' : 'Fijate en los productos exhibidos: cantidad de caras (frentes), orden, huecos o faltantes, limpieza y material de punto de venta. ') +
+      'Decí si lo que se ve mejoró, quedó igual o empeoró. Si las dos fotos no muestran el mismo lugar o cosa, usá veredicto "no_comparable". Si no hay productos, contá lo que te pidieron mirar (o dejá las caras en null).'
+    : 'Sos un auditor de trade marketing de Trentino S.A. (Paraguay). Te paso DOS fotos de la misma góndola de un cliente: ' +
+      'la primera es de la SEMANA PASADA y la segunda es de HOY. Analizá SOLO la marca "' + marca + '" en la categoría "' + cat + '".' +
+      (crit ? ' Criterio de exhibición esperado: ' + crit + '.' : '') +
+      ' Compará: cantidad de caras (frentes) visibles de la marca, en cuántos estantes está, altura (a la altura de los ojos es mejor), orden y bloque de marca, huecos o faltantes, y precios visibles si los hay.' +
+      ' Si las fotos no muestran la misma góndola o no se ve la marca, usá veredicto "no_comparable".';
+  const formato = 
     ' Respondé SOLO en JSON con este formato: {"veredicto":"mejoro|igual|empeoro|no_comparable","titulo":"frase corta en español",' +
     '"caras_antes":numero o null,"caras_ahora":numero o null,"puntos":[{"tipo":"bien|mal|ojo","texto":"frase corta"}],"sugerencia":"una acción concreta para el vendedor"}. Máximo 4 puntos, frases de menos de 12 palabras, en español de Paraguay.';
   const cuerpo = {contents: [{parts: [
-      {text: texto},
-      {text: 'FOTO 1 — SEMANA PASADA:'}, {inline_data: {mime_type: antes.getContentType() || 'image/jpeg', data: Utilities.base64Encode(antes.getBytes())}},
-      {text: 'FOTO 2 — HOY:'}, {inline_data: {mime_type: 'image/jpeg', data: String(d.imagen || '')}}]}],
+      {text: texto + formato},
+      {text: libre ? 'FOTO 1 — ANTES:' : 'FOTO 1 — SEMANA PASADA:'}, {inline_data: {mime_type: antes.getContentType() || 'image/jpeg', data: Utilities.base64Encode(antes.getBytes())}},
+      {text: libre ? 'FOTO 2 — AHORA:' : 'FOTO 2 — HOY:'}, {inline_data: {mime_type: 'image/jpeg', data: String(d.imagen || '')}}]}],
     generationConfig: {responseMimeType: 'application/json', temperature: 0.2}};
   const pedir = modelo => UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent?key=' + encodeURIComponent(claveIA()),
     {method: 'post', contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true});
