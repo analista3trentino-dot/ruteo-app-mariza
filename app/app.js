@@ -776,8 +776,8 @@
         <p class="po-frase">${esc(FRASE_DIA)}</p>
         ${window.VendedorSemana ? window.VendedorSemana.html(MI_CARTERA ? MI_CARTERA.vc : '') : ''}
         ${seguir ? `<button type="button" class="po-seguir" id="poSeguir">${seguir}<span class="po-ir">${ICO_P.flecha}</span></button>
-        <p class="po-o">o entrá de otra forma</p>` : `<p class="po-o">¿Cómo querés entrar?</p>`}
-        <div class="po-opc">
+        <button type="button" class="po-o po-otro" id="poOtro" aria-expanded="false">¿No sos vos? <b>Entrar con otro usuario</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>` : `<p class="po-o">¿Cómo querés entrar?</p>`}
+        <div class="po-opc${seguir ? ' plegada' : ''}">
           <button type="button" class="po-btn" data-rol="vend"><span class="po-ic">${ICO_P.vend}</span><span><b>Soy vendedor</b><small>Elegí tu cartera</small></span></button>
           <button type="button" class="po-btn" data-rol="sup"><span class="po-ic">${ICO_P.sup}</span><span><b>Soy supervisor</b><small>Todas las carteras</small></span></button>
           <button type="button" class="po-btn" data-rol="jef"><span class="po-ic">${ICO_P.jef}</span><span><b>Jefatura</b><small>Control de supervisores</small></span></button>
@@ -797,6 +797,13 @@
     const cerrar = () => {
       box.classList.add('fuera'); document.documentElement.classList.remove('cat-abierto');
       setTimeout(() => box.remove(), 420);
+    };
+    // Con usuario guardado, las otras formas de entrar quedan escondidas detrás de un enlace (portada más limpia)
+    const otro = $('poOtro'); if (otro) otro.onclick = () => {
+      const o = box.querySelector('.po-opc'), abrir = o.classList.contains('plegada');
+      o.classList.toggle('plegada', !abrir); o.classList.toggle('abre', abrir); otro.setAttribute('aria-expanded', String(abrir)); otro.classList.toggle('abierto', abrir);
+      if (abrir) setTimeout(() => o.scrollIntoView({block: 'nearest', behavior: 'smooth'}), 60);
+      else $('poClave').hidden = true;
     };
     const s = $('poSeguir'); if (s) s.onclick = () => {
       if (VEND_PIDE){ pedirClaveVend(MI_CARTERA.vc); return; }
