@@ -58,6 +58,8 @@ const CLAVES_SUPERVISORES = {
 };
 
 const CLAVE_JEFATURA = 'h:kjtgvvl';   // huella (generar-clave.html)
+// Analista (Laboratorio de IA en la portada)
+const CLAVE_ANALISTA = 'h:k11me0p';   // huella (generar-clave.html)
 
 
 // =====================================================================
