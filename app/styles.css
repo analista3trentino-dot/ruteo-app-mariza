@@ -3032,3 +3032,11 @@ html.liviano .mes-t .mes-ic, html.liviano .toptag, html.liviano .day-chip.today.
 .in-ok{width:100%; margin-top:14px; height:48px; border:0; border-radius:14px; background:#0C1A2E; color:#fff; font:inherit; font-weight:800;}
 .in-flecha{position:absolute; left:50%; bottom:-34px; transform:translateX(-50%); color:#FFC53D; font-size:1.6rem; animation:brEmpuja2 1.2s ease-in-out infinite;}
 @keyframes brEmpuja2{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}
+
+/* Portada: con usuario guardado, las otras formas de entrar se esconden detrás de un enlace */
+.po-otro{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin:18px 0 6px; padding:10px; border:0; background:none; color:#A9B7CE; font:inherit; font-size:.84rem; text-align:center;}
+.po-otro b{color:#fff; font-weight:700; text-decoration:underline; text-decoration-color:rgba(255,255,255,.35); text-underline-offset:3px;}
+.po-otro svg{transition:transform .25s;} .po-otro.abierto svg{transform:rotate(180deg);}
+.po-opc.plegada{display:none;}
+.po-opc.abre > *{animation:fadeUp .35s cubic-bezier(.2,.8,.2,1) both;}
+.po-opc.abre > :nth-child(2){animation-delay:.05s} .po-opc.abre > :nth-child(3){animation-delay:.1s} .po-opc.abre > :nth-child(4){animation-delay:.15s}
