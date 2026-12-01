@@ -200,7 +200,7 @@
     if (from === to || reduceMotion){ el.textContent = to.toLocaleString('es-PY'); return; }
     const t0 = performance.now(), dur = 450;
     (function step(t){
-      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
       el.textContent = Math.round(from + (to - from) * e).toLocaleString('es-PY');
       if (p < 1) requestAnimationFrame(step);
     })(t0);
