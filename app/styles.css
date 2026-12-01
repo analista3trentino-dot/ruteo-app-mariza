@@ -3011,3 +3011,24 @@ html.liviano .mes-t .mes-ic, html.liviano .toptag, html.liviano .day-chip.today.
 .la-btn:disabled{background:#C3CCDC; box-shadow:none;}
 .la-sec{width:100%; margin-top:10px; height:44px; border-radius:12px; border:1px solid var(--linea); background:#fff; font:inherit; font-weight:700; color:var(--txt);}
 .la-warn{margin:10px 0 0; padding:9px 11px; border-radius:12px; background:#FFF6E0; border:1px solid #F0B94A; color:#7A5200; font-size:.78rem;}
+
+/* Instalar la app (portada) */
+.in-btn{display:flex; align-items:center; gap:12px; width:100%; margin-top:12px; padding:12px 14px; border-radius:18px; border:1px solid rgba(91,224,168,.45); background:linear-gradient(120deg, rgba(14,163,113,.28), rgba(255,255,255,.05)); color:#fff; font:inherit; text-align:left; animation:poIn .6s cubic-bezier(.2,.8,.2,1) .3s both;}
+.in-btn:active{transform:scale(.98);}
+.in-bic{flex:0 0 auto; width:42px; height:42px; border-radius:13px; display:grid; place-items:center; background:#0EA371; color:#fff; box-shadow:0 8px 18px -8px rgba(14,163,113,.9);}
+.in-btx{flex:1; display:flex; flex-direction:column;} .in-btx b{font-size:.98rem; font-weight:800;} .in-btx small{font-size:.76rem; color:#BFE9D6;}
+.in-bir{font-size:1.6rem; color:#5BE0A8; line-height:1;}
+.in-capa{position:fixed; inset:0; z-index:7000; background:rgba(8,16,30,.6); display:flex; align-items:flex-end; justify-content:center; opacity:0; transition:opacity .25s;}
+.in-capa.in{opacity:1;}
+.in-hoja{position:relative; width:100%; max-width:480px; background:#fff; color:var(--txt, #0C1A2E); border-radius:26px 26px 0 0; padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px)); transform:translateY(40px); transition:transform .3s cubic-bezier(.2,.8,.2,1);}
+.in-capa.in .in-hoja{transform:none;}
+.in-cab{display:flex; gap:12px; align-items:center;} .in-cab img{width:56px; height:56px; border-radius:15px; box-shadow:0 8px 18px -8px rgba(12,26,46,.5);}
+.in-cab b{display:block; font-family:var(--f-tit); font-size:1.2rem; font-weight:800;} .in-cab small{display:block; font-size:.8rem; color:var(--txt-2, #55657D); margin-top:2px; line-height:1.35;}
+.in-pasos{list-style:none; margin:16px 0 0; padding:0; display:flex; flex-direction:column; gap:9px;}
+.in-pasos li{display:flex; align-items:center; gap:11px; padding:11px 12px; border-radius:16px; background:var(--fondo, #F4F6FA); border:1px solid var(--linea, #E3E8F0); animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both;}
+.in-n{flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:#0C1A2E; color:#fff; font-weight:800; font-size:.8rem;}
+.in-ic{flex:0 0 auto; width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:#EEF2FF; color:#2E5BFF; font-weight:800;}
+.in-tx{display:flex; flex-direction:column;} .in-tx b{font-size:.9rem; font-weight:600;} .in-tx b b{font-weight:800;} .in-tx small{font-size:.74rem; color:var(--txt-2, #55657D); margin-top:1px;}
+.in-ok{width:100%; margin-top:14px; height:48px; border:0; border-radius:14px; background:#0C1A2E; color:#fff; font:inherit; font-weight:800;}
+.in-flecha{position:absolute; left:50%; bottom:-34px; transform:translateX(-50%); color:#FFC53D; font-size:1.6rem; animation:brEmpuja2 1.2s ease-in-out infinite;}
+@keyframes brEmpuja2{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}
