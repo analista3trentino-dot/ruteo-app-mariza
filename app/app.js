@@ -31,6 +31,7 @@
   const MISUP_GUARD = (() => { try { return localStorage.getItem('ruteoTR1_miSup') || ''; } catch(e){ return ''; } })();
   // Jefatura: otra clave (config.js)
   const CLAVE_J = (typeof CLAVE_JEFATURA !== 'undefined' ? String(CLAVE_JEFATURA) : '').trim();
+  const CLAVE_A = (typeof CLAVE_ANALISTA !== 'undefined' ? String(CLAVE_ANALISTA) : '').trim();
   const CLAVE_JOK = 'ruteoTR1_jefOK';
   // Vendedores: cada uno con su contraseña (config.js). Las carteras vacantes entran sin contraseña.
   const CLAVES_V = typeof CLAVES_VENDEDOR !== 'undefined' ? CLAVES_VENDEDOR : {};
@@ -743,6 +744,7 @@
   const ICO_P = {
     vend: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>',
     sup: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    ana: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/></svg>',
     jef: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z"/></svg>',
     flecha: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>'
   };
@@ -779,6 +781,7 @@
           <button type="button" class="po-btn" data-rol="vend"><span class="po-ic">${ICO_P.vend}</span><span><b>Soy vendedor</b><small>Elegí tu cartera</small></span></button>
           <button type="button" class="po-btn" data-rol="sup"><span class="po-ic">${ICO_P.sup}</span><span><b>Soy supervisor</b><small>Todas las carteras</small></span></button>
           <button type="button" class="po-btn" data-rol="jef"><span class="po-ic">${ICO_P.jef}</span><span><b>Jefatura</b><small>Control de supervisores</small></span></button>
+          ${CLAVE_A && window.LabIA ? `<button type="button" class="po-btn po-ana" data-rol="ana"><span class="po-ic">${ICO_P.ana}</span><span><b>Analista</b><small>Laboratorio de IA · probar fotos</small></span></button>` : ''}
         </div>
         <form class="po-clave" id="poClave" hidden autocomplete="off">
           <label for="poClaveIn" id="poClaveLbl">Clave</label>
@@ -820,6 +823,14 @@
       if (rol === 'vend'){ $('poClave').hidden = true; elegirCartera(); return; }
       $('poTel').hidden = true;
       if (rol === 'sup'){ $('poClave').hidden = true; elegirEquipo(); return; }
+      if (rol === 'ana'){
+        let ok = false; try { ok = localStorage.getItem('ruteoTR1_anaOK') === huella(CLAVE_A); } catch(e){}
+        if (ok){ $('poClave').hidden = true; window.LabIA.abrir(); return; }
+        $('poClaveLbl').textContent = 'Clave de analista';
+        $('poErr').hidden = true; $('poClave').hidden = false; $('poClaveIn').value = ''; $('poClaveIn').focus();
+        $('poClave').scrollIntoView({block: 'center', behavior: 'smooth'});
+        return;
+      }
       if (jefValido() || !CLAVE_J){ entrarComo('JEFATURA'); return; }
       $('poClaveLbl').textContent = 'Clave de jefatura';
       $('poErr').hidden = true; $('poClave').hidden = false; $('poClaveIn').value = ''; $('poClaveIn').focus();
@@ -833,6 +844,13 @@
           try { localStorage.setItem(CLAVE_VOK + '_' + vc, huella(cv)); } catch(err){}
           if (window.Ingresos) window.Ingresos.marcarLogin(vc);
           entrarComo(vc);
+        } else { $('poErr').hidden = false; $('poClaveIn').select(); box.querySelector('.po-clave').classList.remove('tiembla'); void box.offsetWidth; box.querySelector('.po-clave').classList.add('tiembla'); }
+        return;
+      }
+      if (rol === 'ana'){
+        if (window.Claves.coincide($('poClaveIn').value, CLAVE_A)){
+          try { localStorage.setItem('ruteoTR1_anaOK', huella(CLAVE_A)); } catch(err){}
+          $('poClave').hidden = true; window.LabIA.abrir();
         } else { $('poErr').hidden = false; $('poClaveIn').select(); box.querySelector('.po-clave').classList.remove('tiembla'); void box.offsetWidth; box.querySelector('.po-clave').classList.add('tiembla'); }
         return;
       }
