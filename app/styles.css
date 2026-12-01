@@ -2868,3 +2868,35 @@ html.liviano .cartera, html.liviano .client{content-visibility:auto; contain-int
 .tp-ds{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;}
 .tp-d{font-style:normal; font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--fondo, #F3F5F9); color:var(--txt-2, #5B6B85); border:1px solid var(--linea, #E3E8F0);}
 .tp-d.hoy{background:#FFF3D6; color:#8A5A00; border-color:#F5D488;}
+
+/* Fotos por cliente top y comparación con IA */
+.fx-fotosbtn{display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border-radius:12px; border:1px solid #C9D6FF; background:#EEF2FF; color:#2E5BFF; font:inherit; font-size:.8rem; font-weight:800; cursor:pointer;}
+.fx-fotosbtn b{background:#2E5BFF; color:#fff; border-radius:99px; padding:1px 7px; font-size:.68rem;}
+.tf-prev{position:relative; margin:8px 0 0; border-radius:14px; overflow:hidden; border:1px solid var(--linea, #E3E8F0); background:#EEF1F6;}
+.tf-prev img{display:block; width:100%; max-height:240px; object-fit:cover;}
+.tf-prev span, .tf-ab span{position:absolute; top:8px; left:8px; background:rgba(12,26,46,.82); color:#fff; font-size:.68rem; font-weight:800; padding:4px 9px; border-radius:8px;}
+.tf-tip{margin:8px 0 0; padding:9px 11px; border-radius:12px; background:#FFF8E6; border:1px solid #F5D488; color:#7A5200; font-size:.76rem; line-height:1.35;}
+.tf-ab{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:8px 0 0;}
+.tf-ab > div{position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--linea, #E3E8F0); background:#EEF1F6;}
+.tf-ab img{display:block; width:100%; height:180px; object-fit:cover;}
+.tf-ab span.n{background:#0E8A5F;}
+.tf-fotook.chica{margin-top:6px;}
+.tf-ia{margin:10px 0 0; border-radius:16px; padding:12px 13px; border:1.5px solid #CBD5E1; background:#F4F6FA;}
+.tf-ia.bien{background:linear-gradient(135deg,#E9FBF3,#F4FFF9); border-color:#34C38F;}
+.tf-ia.mal{background:#FDECF1; border-color:#E8729A;}
+.tf-ia.ojo{background:#FFF6E0; border-color:#F0B94A;}
+.tf-ia-t{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.tf-ia-t b{font-size:.95rem;} .tf-ia.bien .tf-ia-t b{color:#0E6B4A;} .tf-ia.mal .tf-ia-t b{color:#A3214F;}
+.tf-ia-t span{flex:0 0 auto; font-size:.62rem; font-weight:800; background:#0C1A2E; color:#fff; padding:3px 8px; border-radius:99px;}
+.tf-ia ul{margin:8px 0 0; padding:0; list-style:none;} .tf-ia li{display:flex; gap:7px; font-size:.8rem; margin:5px 0; color:#1F3B30;} .tf-ia li span{flex:0 0 auto;}
+.tf-ia-sug{margin-top:8px; padding-top:8px; border-top:1px dashed rgba(0,0,0,.15); font-size:.76rem; color:#2C4A3E;}
+.tf-ia-nota{margin-top:6px; font-size:.66rem; color:#5B6B85;}
+.tf-ia.carga, .tf-ia.err{display:flex; align-items:center; gap:10px;}
+.tf-ia.carga small, .tf-ia.err small{display:block; font-size:.72rem; color:#5B6B85; margin-top:2px;}
+.tf-ia.err{background:#FFF6E0; border-color:#F0B94A;} .tf-ia.err > div{flex:1;}
+.tf-ia.err button{border:0; background:#0C1A2E; color:#fff; font:inherit; font-weight:800; font-size:.76rem; padding:8px 12px; border-radius:10px;}
+.tf-ia-spin{flex:0 0 auto; width:22px; height:22px; border-radius:50%; border:3px solid #C9D6FF; border-top-color:#2E5BFF; animation:tfIaGira .8s linear infinite;}
+@keyframes tfIaGira{to{transform:rotate(360deg)}}
+.fx-ficha .fx-fotosbtn{flex:1 0 100%; justify-content:center; min-height:40px;}
+.tf-fotook.chica{background:transparent; display:flex; justify-content:flex-end;}
+.tf-fotook.chica button{position:static;}
