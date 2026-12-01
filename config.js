@@ -37,6 +37,12 @@ const CLAVES_VENDEDOR = {
   "TR1932": "h:k1ulsxno",
   "TR1933": "h:k1hazv28",
   "TR1934": "h:k1di1iuw",
+  // vendedores nuevos (diciembre 2026)
+  "TR1231": "h:kyjejfi",
+  "TR1232": "h:kyjhlly",
+  "TR1637": "h:kyjdqu3",
+  "TR1737": "h:kyjbd3i",
+  "TR1839": "h:kyjcxeg",
 };
 // Teléfono de la analista (Mariza) que ve el vendedor para pedir su contraseña (portada)
 const TELEFONO_CLAVES = "0974655445";
