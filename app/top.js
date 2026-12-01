@@ -53,6 +53,8 @@
     const copia = JSON.parse(JSON.stringify(r, (k, v) => k === 'foto' ? undefined : v));
     try { localStorage.setItem(KB(cod), JSON.stringify(copia)); } catch(e){}
   }
+  // Análisis IA guardado en la hoja (texto compacto) -> objeto para mostrar
+  function leerIA(t){ try { const o = JSON.parse(t || ''); return o && o.v ? {veredicto: o.v, titulo: o.t, caras_antes: o.a, caras_ahora: o.n, puntos: (o.p || []).map(x => ({tipo: x[0], texto: x[1]})), sugerencia: o.s} : null; } catch(e){ return null; } }
   // Lo último que envió el vendedor (para el supervisor): de la hoja Gestion TOP
   function desdeGestion(cl){
     const F = window.Fotos, rows = F && F.gestion ? F.gestion().filter(x => x['Código'] === cl[6]) : [];
@@ -67,7 +69,7 @@
       else if (x['Acción'] === 'Reposición' && id){
         const m = String(x['Enlace foto'] || '').match(/\/d\/([\w-]+)/);
         r.rep[id] = {ubic: /ubicaci[oó]n s[ií]/i.test(x.Respuesta) ? 'si' : 'no', part: /participaci[oó]n s[ií]/i.test(x.Respuesta) ? 'si' : 'no', tenemos: x['Caras tenemos'], faltan: x['Caras faltan'], ok: true, f: x.Fecha,
-          foto: m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : ''};
+          foto: m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : '', ia: leerIA(x['Análisis IA'])};
       }
     });
     return r;
@@ -217,6 +219,44 @@
       }).join('')}</div>` : ''}
     </section>`;
   }
+  // ---- Foto de la semana pasada (misma marca y categoría) e IA que compara ----
+  const lunesHoy = () => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const fechaC = f => { const m = String(f || '').match(/(\d{4})-(\d{2})-(\d{2})/); if (!m) return f || ''; const d = new Date(+m[1], +m[2] - 1, +m[3]); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + m[3] + '/' + m[2]; };
+  function previa(cl, cat){
+    const Fo = window.Fotos; if (!Fo || !Fo.gestion) return null;
+    const desde = lunesHoy(), nombre = nombreCat(cat);
+    let mejor = null;
+    Fo.gestion().forEach(x => {
+      if (x['Código'] !== cl[6] || x['Acción'] !== 'Reposición' || (x.Marca + ' · ' + x['Categoría']) !== nombre || x.Fecha >= desde) return;
+      const m = String(x['Enlace foto'] || '').match(/\/d\/([\w-]+)/); if (!m) return;
+      if (!mejor || x.Fecha > mejor.fecha) mejor = {id: m[1], fecha: x.Fecha, tenemos: x['Caras tenemos'], faltan: x['Caras faltan'], resp: x.Respuesta};
+    });
+    return mejor;
+  }
+  const urlFoto = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w900`;
+  const VEREDICTO = {mejoro: ['▲', 'Mejoró la góndola', 'bien'], igual: ['=', 'Se mantiene igual', 'igual'], empeoro: ['▼', 'Empeoró la góndola', 'mal'], no_comparable: ['?', 'No se puede comparar', 'ojo']};
+  function iaHtml(q, id){
+    const ia = q.ia; if (!ia) return '';
+    if (ia.cargando) return `<div class="tf-ia carga"><span class="tf-ia-spin"></span><div><b>Analizando con IA…</b><small>Compara la foto de hoy con la de la semana pasada (unos segundos)</small></div></div>`;
+    if (ia.error) return `<div class="tf-ia err"><div><b>No se pudo analizar</b><small>${esc(ia.error)}</small></div><button type="button" data-ia="${id}">Reintentar</button></div>`;
+    const v = VEREDICTO[ia.veredicto] || VEREDICTO.no_comparable, IC = {bien: '🟢', mal: '🔴', ojo: '🟡'};
+    const caras = ia.caras_antes != null && ia.caras_ahora != null ? `<li><span>${ia.caras_ahora > ia.caras_antes ? '🟢' : ia.caras_ahora < ia.caras_antes ? '🔴' : '⚪'}</span>Caras: <b>${ia.caras_antes} → ${ia.caras_ahora}</b>${ia.caras_ahora !== ia.caras_antes ? ` (${ia.caras_ahora > ia.caras_antes ? '+' : ''}${ia.caras_ahora - ia.caras_antes})` : ''}</li>` : '';
+    return `<div class="tf-ia ${v[2]}"><div class="tf-ia-t"><b>${v[0]} ${esc(ia.titulo || v[1])}</b><span>✨ Análisis IA</span></div>
+      <ul>${caras}${(ia.puntos || []).slice(0, 4).map(p => `<li><span>${IC[p.tipo] || '•'}</span>${esc(p.texto)}</li>`).join('')}</ul>
+      ${ia.sugerencia ? `<div class="tf-ia-sug">💡 ${esc(ia.sugerencia)}</div>` : ''}
+      <div class="tf-ia-nota">Lo calcula la IA comparando las dos fotos. Revisalo antes de enviar.</div></div>`;
+  }
+  const iaGuardable = ia => ia && !ia.cargando && !ia.error ? JSON.stringify({v: ia.veredicto, t: ia.titulo || '', a: ia.caras_antes, n: ia.caras_ahora, p: (ia.puntos || []).slice(0, 4).map(x => [x.tipo, x.texto]), s: ia.sugerencia || ''}) : '';
+  async function analizar_ia(f, id){
+    const q = f.r.rep[id], pv = previa(f.cl, CAT[id]), Fo = window.Fotos;
+    if (!q || !q.foto || !q.foto.blob || !pv || !Fo || !Fo.compararIA) return;
+    if (!(await Fo.iaDisponible())) return;
+    q.ia = {cargando: true}; if (F === f) pintarSec(id);
+    try { q.ia = await Fo.compararIA(pv.id, q.foto, {marca: CAT[id].m, categoria: CAT[id].n, criterio: [CAT[id].ubic, CAT[id].part, CAT[id].crit].filter(Boolean).join(' · ')}); }
+    catch (e){ q.ia = {error: e.message}; }
+    guardar(f.cl[6], f.r); if (F === f) pintarSec(id);
+  }
+
   const listoRep = q => !!(q.foto && q.ubic && q.part && (q.ubic === 'si' && q.part === 'si' || (q.tenemos !== undefined && q.tenemos !== '' && q.faltan !== undefined && q.faltan !== '')));
   function secRep(x){
     const {r, ro} = F, id = x.cat.id, ab = F.abierto === id, q = r.rep[id] || {}, ok = !!q.ok;
@@ -224,7 +264,10 @@
       ${cabCat(x, `<small>${ok ? (q.ubic === 'si' && q.part === 'si' ? 'Bien ubicada y con su espacio' : `Falta corregir${q.faltan ? ' · faltan ' + q.faltan + ' caras' : ''}`) : esc(x.cat.ubic || '')}</small>`, ok ? '✓ Listo' : q.foto ? 'Con foto' : 'Sin foto', ok)}
       ${ab ? `<div class="tf-cat-b">
         <div class="tf-paso ${q.foto ? 'ok' : ''}"><i>${q.foto ? '✓' : '1'}</i>Foto de la góndola (obligatoria)</div>
-        ${q.foto ? `<div class="tf-fotook"><img src="${esc(q.foto.url || q.foto)}" alt="Foto de la góndola">${ro ? '' : `<button type="button" data-foto="${id}">Sacar otra</button>`}</div>` : ro ? '<p class="tf-intro">Sin foto.</p>' : `<button type="button" class="tf-btnfoto" data-foto="${id}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Sacar foto</button>`}
+        ${(() => { const pv = previa(F.cl, x.cat); if (!pv) return ''; return q.foto
+          ? `<div class="tf-ab"><div><img src="${urlFoto(pv.id)}" alt="Semana pasada" loading="lazy"><span>Antes · ${esc(fechaC(pv.fecha))}</span></div><div><img src="${esc(q.foto.url || q.foto)}" alt="Hoy"><span class="n">Ahora · hoy</span></div></div>${iaHtml(q, id)}`
+          : `<div class="tf-prev"><img src="${urlFoto(pv.id)}" alt="Foto de la semana pasada" loading="lazy"><span>Semana pasada · ${esc(fechaC(pv.fecha))}${pv.tenemos !== '' && pv.tenemos != null ? ' · ' + esc(pv.tenemos) + ' caras' : ''}</span></div>${ro ? '' : '<p class="tf-tip">📍 Sacá la foto <b>desde el mismo lugar</b> que la semana pasada, así la IA puede comparar.</p>'}`; })()}
+        ${q.foto ? `<div class="tf-fotook${previa(F.cl, x.cat) ? ' chica' : ''}">${previa(F.cl, x.cat) ? '' : `<img src="${esc(q.foto.url || q.foto)}" alt="Foto de la góndola">`}${ro ? '' : `<button type="button" data-foto="${id}">Sacar otra</button>`}</div>` : ro ? '<p class="tf-intro">Sin foto.</p>' : `<button type="button" class="tf-btnfoto" data-foto="${id}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Sacar foto</button>`}
         <div class="tf-paso ${q.ubic && q.part ? 'ok' : ''}"><i>${q.ubic && q.part ? '✓' : '2'}</i>Control</div>
         <div class="tf-preg"><span class="tf-preg-t">Ubicación</span><span class="tf-preg-q">${esc(x.cat.ubic || 'Según direccionamiento')}</span>${sino('ubic:' + id, q.ubic, ro)}</div>
         <div class="tf-preg"><span class="tf-preg-t">Participación (espacio)</span><span class="tf-preg-q">${esc(x.cat.part || 'Según direccionamiento')}</span>${sino('part:' + id, q.part, ro)}</div>
@@ -264,6 +307,7 @@
         const b = capa.querySelector(`[data-listo="${id}"]`); if (b) b.disabled = !listoRep(o);
         return;
       }
+      if (t.dataset.ia){ analizar_ia(F, t.dataset.ia); return; }
       if (t.dataset.listo){ r.rep[t.dataset.listo].ok = true; F.abierto = ''; guardar(cod, r); pintarSec(t.dataset.listo); pintarTabs(); pintarPie(); toast('Control guardado'); return; }
       if (t.dataset.foto){
         const id = t.dataset.foto, cat = CAT[id], f = F, quien = quienCarga();
@@ -273,8 +317,9 @@
         if (!fo || F !== f) return;
         (fotosMem[cod] || (fotosMem[cod] = {}))[id] = fo;
         if (window.Retomar) window.Retomar.guardarFoto('ficha|' + cod + '|' + id, fo);
-        const o = r.rep[id] || (r.rep[id] = {}); o.foto = fo; o.ok = false;
+        const o = r.rep[id] || (r.rep[id] = {}); o.foto = fo; o.ok = false; o.ia = null;
         pintarSec(id); pintarTabs();
+        analizar_ia(f, id);
       }
     });
     capa.addEventListener('input', e => {
@@ -313,7 +358,7 @@
         if (btn){ btn.disabled = true; btn.textContent = `Subiendo foto ${i + 1} de ${reps.length}…`; }
         let enlace = '';
         if (q.foto && q.foto.blob){ const j = await Fo.subirFoto(q.foto, Object.assign({}, meta, {tipo: 'Reposición', comentario: nombreCat(x.cat) + (q.ubic === 'no' || q.part === 'no' ? ` · tenemos ${q.tenemos || 0} caras, faltan ${q.faltan || 0}` : '')})); enlace = j.enlace || ''; }
-        filas.push(fila('Reposición', x.cat, {resp: `Ubicación ${q.ubic === 'si' ? 'sí' : 'no'} · Participación ${q.part === 'si' ? 'sí' : 'no'}`, tenemos: q.ubic === 'si' && q.part === 'si' ? '' : q.tenemos, faltan: q.ubic === 'si' && q.part === 'si' ? '' : q.faltan, enlace}));
+        filas.push(fila('Reposición', x.cat, {resp: `Ubicación ${q.ubic === 'si' ? 'sí' : 'no'} · Participación ${q.part === 'si' ? 'sí' : 'no'}`, tenemos: q.ubic === 'si' && q.part === 'si' ? '' : q.tenemos, faltan: q.ubic === 'si' && q.part === 'si' ? '' : q.faltan, enlace, ia: iaGuardable(q.ia)}));
       }
       if (btn) btn.textContent = 'Enviando…';
       const jr = await Fo.enviarGestion(meta, filas);
