@@ -2906,24 +2906,24 @@ html.liviano .cartera, html.liviano .client{content-visibility:auto; contain-int
 header.top{
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='220' viewBox='0 0 420 220'%3E%3Cpath d='M-10 190 C 70 150, 90 60, 170 70 S 280 170, 340 110 S 400 20, 440 30' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='2' stroke-dasharray='2 9' stroke-linecap='round'/%3E%3Ccircle cx='170' cy='70' r='4' fill='%23FFC53D' fill-opacity='.9'/%3E%3Ccircle cx='340' cy='110' r='4' fill='%235BE0A8' fill-opacity='.9'/%3E%3C/svg%3E") right -40px top -10px / 420px 220px no-repeat,
-    linear-gradient(120deg, #1238C9 0%, #2E5BFF 38%, #5B3DF5 72%, #1E44D6 100%);
+    linear-gradient(120deg, #0C1A2E 0%, #13306E 40%, #1F3FA8 70%, #2B2A8F 100%);
   background-size:420px 220px, 240% 240%;
   animation:brHead 14s ease-in-out infinite;
-  box-shadow:0 18px 36px -22px rgba(46,91,255,.9);
+  box-shadow:0 18px 36px -22px rgba(12,26,46,.9);
 }
 @keyframes brHead{0%,100%{background-position:right -40px top -10px, 0% 50%}50%{background-position:right -40px top -10px, 100% 50%}}
-header.top::before{content:""; position:absolute; width:260px; height:260px; left:-90px; top:-120px; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.35), transparent 65%); animation:flota 10s ease-in-out infinite; pointer-events:none;}
-header.top::after{content:""; position:absolute; top:0; bottom:0; width:45%; left:-60%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.22), transparent); transform:skewX(-18deg); animation:brBarrido 6s ease-in-out 1.2s infinite; pointer-events:none;}
+header.top::before{content:""; position:absolute; width:260px; height:260px; left:-90px; top:-120px; border-radius:50%; background:radial-gradient(circle, rgba(46,91,255,.45), transparent 65%); animation:flota 10s ease-in-out infinite; pointer-events:none;}
+header.top::after{content:""; position:absolute; top:0; bottom:0; width:45%; left:-60%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.10), transparent); transform:skewX(-18deg); animation:brBarrido 6s ease-in-out 1.2s infinite; pointer-events:none;}
 @keyframes brBarrido{0%{left:-60%}35%,100%{left:130%}}
 header.top h1{animation:brEntra .6s cubic-bezier(.2,.8,.2,1) both; text-shadow:0 2px 14px rgba(0,0,0,.18);}
 @keyframes brEntra{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
 
 /* Potencial de hoy: tarjeta con color y brillo que pasa */
-.pot-dia:not(.cargando){background:linear-gradient(135deg,#1B2F8F 0%,#2E5BFF 55%,#6A4DF7 100%); background-size:200% 200%; animation:fadeUp .4s ease both, brHead2 12s ease-in-out infinite; box-shadow:0 20px 40px -22px rgba(46,91,255,.95);}
+.pot-dia:not(.cargando){background:linear-gradient(135deg,#0C1A2E 0%,#16337A 55%,#2B2A8F 100%); background-size:200% 200%; animation:fadeUp .4s ease both, brHead2 12s ease-in-out infinite; box-shadow:0 20px 40px -22px rgba(46,91,255,.95);}
 @keyframes brHead2{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .pot-dia:not(.cargando)::after{background:radial-gradient(circle, rgba(255,197,61,.45), transparent 70%); animation:flota 9s ease-in-out infinite;}
-.pot-dia:not(.cargando)::before{content:""; position:absolute; top:0; bottom:0; width:40%; left:-50%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.18), transparent); transform:skewX(-18deg); animation:brBarrido 7s ease-in-out 2s infinite; pointer-events:none; z-index:0;}
-.pot-dia:not(.cargando) small, .pot-dia:not(.cargando) .pot-linea span{color:#D6E0FF;}
+.pot-dia:not(.cargando)::before{content:""; position:absolute; top:0; bottom:0; width:40%; left:-50%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.09), transparent); transform:skewX(-18deg); animation:brBarrido 7s ease-in-out 2s infinite; pointer-events:none; z-index:0;}
+.pot-dia:not(.cargando) small, .pot-dia:not(.cargando) .pot-linea span{color:#B8C6E6;}
 .pot-dia:not(.cargando) .pot-bar{background:rgba(255,255,255,.22);}
 .pot-bar i{background:linear-gradient(90deg,#22B07D,#5BE0A8); background-size:200% 100%; animation:llena 1.2s cubic-bezier(.2,.8,.2,1) both, brBarra 2.4s linear infinite; box-shadow:0 0 12px rgba(91,224,168,.7);}
 .pot-bar i.mid{background:linear-gradient(90deg,#F0A531,#FFD27A);} .pot-bar i.bad{background:linear-gradient(90deg,#E5533D,#FF9B8A);}
