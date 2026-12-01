@@ -13,8 +13,8 @@ const VENDEDORES = {
 
   // ---------- TR12 Aygas ----------
   "TR1201": "VACANTE",                      // ST. LICITACIONES-NANAWA
-  "TR1231": "VACANTE",                         // RV. ABASTO
-  "TR1232": "VACANTE",                      // RV. MERCADO 4
+  "TR1231": "MIGUEL MANCUELLO",                         // RV. ABASTO
+  "TR1232": "SANDRA ARCE",                      // RV. MERCADO 4
   "TR1233": "RAMONA BENITEZ",                       // RV. MERCADO SAN LORENZO
   "TR1234": "YOHANA PALACIOS",                      // RV. CENTRO/MERCADO LUQUE
 
@@ -43,7 +43,7 @@ const VENDEDORES = {
   "TR1633": "PEDRO FARIÑA",                            // RV. SANBER
   "TR1634": "VACANTE",                        // RV. ALTOS/ATYRA
   "TR1635": "MARIA GONZALEZ",                       // RV. TOBATI
-  "TR1637": "VACANTE",                      // RV. EUSEBIO AYALIA
+  "TR1637": "BLANCA MEZA",                      // RV. EUSEBIO AYALIA
   "TR1638": "VACANTE",                      // VD. CARAGUATAY
 
   // ---------- TR17 Norte ----------
@@ -53,14 +53,14 @@ const VENDEDORES = {
   "TR1733": "VACANTE",                      // RV. EMBOSCADA
   "TR1734": "JOSEFINA ACOSTA",                      // RV. ARROYOS ESTEROS
   "TR1735": "VACANTE",                    // RV. VILLA HAYES/REMAN.
-  "TR1737": "VACANTE",                        // RV. BENJAMIN ACEVAL
+  "TR1737": "RODRIGO ARGUELLO",                        // RV. BENJAMIN ACEVAL
 
   // ---------- TR18-19 Paraguarí ----------
   "TR1821": "LORENZO VAZQUEZ",                      // PV. SUPER PARAGUARI
   "TR1832": "VACANTE",                      // VD. ZONAL PARAGUARI
   "TR1834": "LAURA AGÜERO",                         // RV. YAGUARON
   "TR1836": "ROSA FERREIRA",                        // RV. PIRIBEBUY
-  "TR1839": "VACANTE",                      // VD. VALENZUELA
+  "TR1839": "DANIEL CANTERO",                      // VD. VALENZUELA
   "TR1931": "NERY PINTOS",                          // RV. CARAPEGUA
   "TR1932": "ADAN SOSA",                            // VD. QUINDY
   "TR1933": "LUIS GALEANO",                         // VD. YBYCUI/ACAHAY
