@@ -186,6 +186,7 @@
       const d = b.dataset.d, on = state.days.has(d);
       b.querySelector('small').textContent = counts[d];
       b.classList.toggle('active', on); b.classList.toggle('zero', counts[d] === 0); b.setAttribute('aria-pressed', on);
+      b.hidden = (d === 'Sáb' || d === 'S/Cal') && counts[d] === 0 && !on;   // sábado y sin calendario: solo si hay clientes
     });
     const t = document.querySelector('.day-chip.today');
     if (t) t.classList.toggle('active', state.days.size === 1 && state.days.has(TODAY_LBL));
@@ -597,7 +598,8 @@
     let totCli = 0;
     base.forEach(c => c.cl.forEach(cl => { if (!cl._top) return; totCli++; WEEK.forEach(d => { if (tiene(cl, d)) porDia[d]++; }); }));
     const quien = MODO_VENDEDOR ? 'Tenés' : state.spv === 'TODOS' ? 'Todos los equipos:' : (supLabel[state.spv] || state.spv) + ':';
-    const dias = `<div class="tp-dias" role="tablist" aria-label="Día">${WEEK.map(d => `<button type="button" class="tp-dia${d === day ? ' on' : ''}${d === TODAY_LBL ? ' hoy' : ''}" data-day="${d}" aria-pressed="${d === day}"><em>${d === TODAY_LBL ? 'Hoy' : d}</em><b>${porDia[d]}</b></button>`).join('')}</div>`;
+    const SEMANA = WEEK.filter(d => d !== 'Sáb' || porDia[d] || day === d);   // el sábado solo si hay clientes top ese día
+    const dias = `<div class="tp-dias" role="tablist" aria-label="Día">${SEMANA.map(d => `<button type="button" class="tp-dia${d === day ? ' on' : ''}${d === TODAY_LBL ? ' hoy' : ''}" data-day="${d}" aria-pressed="${d === day}"><em>${d === TODAY_LBL ? 'Hoy' : d}</em><b>${porDia[d]}</b></button>`).join('')}</div>`;
     const ir = `<button type="button" class="tp-ruta" id="tpRuta">${ICON.map}Ver en la ruta del ${DIA_LARGO[day]}</button>`;
     let lista = '';
     if (MODO_VENDEDOR){
@@ -607,6 +609,24 @@
         const cl = o.cl, gps = hasGps(cl) ? `<a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${cl[4]},${cl[5]}" target="_blank" rel="noopener" aria-label="Cómo llegar">${ICON.nav}<span>Ir</span></a>` : '';
         return `<article class="tp-cli"><div class="tp-cli-top"><div class="tp-cli-n"><b>${esc(cl[2])}</b><small>${esc(cl[6])} · ${esc(cl[0])} · PM ${esc(cl[8])}</small></div>${gps}</div>${F ? F.filaCli(cl, o.c) : ''}</article>`;
       }).join('') : `<div class="tp-vacio">No tenés clientes top el ${DIA_LARGO[day]}.</div>`;
+    } else if (true){
+      // Supervisor / jefatura: todos los clientes top de una vez, agrupados por cartera (sin elegir día)
+      const DC = {Lun:'Lun', Mar:'Mar', 'Mié':'Mié', Jue:'Jue', Vie:'Vie', 'Sáb':'Sáb'};
+      const grupos = base.filter(c => c.cl.some(cl => cl._top)).map(c => ({c, cls: c.cl.filter(cl => cl._top).sort((x, y) => String(x[2]).localeCompare(String(y[2])))}));
+      lista = grupos.length ? grupos.map(g => {
+        const sem = F ? F.semanaDe(g.c.vc) : null, hechos = sem ? Math.min(sem.size, g.cls.length) : null;
+        return `<section class="tp-grupo">
+          <button type="button" class="tp-gcab" data-vc="${esc(g.c.vc)}"><span class="tv-dot" style="--c:${supColor[g.c.sup] || '#2E5BFF'}"></span>
+            <span class="tp-fn"><b>${esc(g.c.vc)} <span>${esc(isVacante(g.c) ? 'Vacante' : shortName(g.c))}</span></b><small>${g.cls.length} ${g.cls.length === 1 ? 'cliente top' : 'clientes top'}</small></span>
+            ${hechos !== null ? `<span class="tp-foto${hechos >= g.cls.length ? ' full' : hechos ? '' : ' cero'}" title="Clientes top con foto esta semana">${F.icono}${hechos}/${g.cls.length}</span>` : ''}
+            ${ICON.chev}</button>
+          ${g.cls.map(cl => {
+            const gps = hasGps(cl) ? `<a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${cl[4]},${cl[5]}" target="_blank" rel="noopener" aria-label="Cómo llegar">${ICON.nav}<span>Ir</span></a>` : '';
+            const ds = daysOf(cl).filter(d => d !== 'S/Cal').map(d => `<i class="tp-d${d === TODAY_LBL ? ' hoy' : ''}">${DC[d] || d}</i>`).join('');
+            return `<article class="tp-cli"><div class="tp-cli-top"><div class="tp-cli-n"><b>${esc(cl[2])}</b><small>${esc(cl[6])} · ${esc(cl[0])} · PM ${esc(cl[8])}</small>${ds ? `<span class="tp-ds">${ds}</span>` : ''}</div>${gps}</div>${F ? F.filaCli(cl, g.c) : ''}</article>`;
+          }).join('')}
+        </section>`;
+      }).join('') : `<div class="tp-vacio">No hay clientes top en esta selección.</div>`;
     } else {
       const filas = base.filter(c => !isVacante(c)).map(c => ({c, n: c.cl.filter(cl => cl._top && tiene(cl, day)).length, tot: c.cl.filter(cl => cl._top).length})).filter(r => r.n);
       lista = filas.length ? `<div class="tp-tabla">${filas.map(r => {
@@ -625,10 +645,10 @@
       </div>
       <div id="fotosTop"></div>
       ${MODO_VENDEDOR ? '' : '<div id="tfAnalisis"></div>'}
-      <h3 class="tp-h">${MODO_VENDEDOR ? 'Tu semana' : 'Clientes top por día'}</h3>
-      ${dias}
+      <h3 class="tp-h">${MODO_VENDEDOR ? 'Tu semana' : 'Todos los clientes top'}</h3>
+      ${MODO_VENDEDOR ? dias : ''}
       <div class="tp-lista">${lista}</div>
-      ${porDia[day] ? ir : ''}
+      ${MODO_VENDEDOR && porDia[day] ? ir : ''}
     </div>`;
     box.querySelectorAll('.tp-dia').forEach(b => b.onclick = () => { state.topDay = b.dataset.day; renderTop(); });
     const irRuta = vc => {
@@ -643,8 +663,21 @@
       }, false, 'top');
       if (vc) openCartera(vc, true);
     };
+    function irRutaTodos(vc){
+      const antes = {soloTop: state.soloTop, days: new Set(state.days), y: window.scrollY};
+      state.soloTop = true; state.days = new Set(); state.query = ''; $('searchInput').value = '';
+      state.openId = null;
+      setSeccion('ruta'); setVista('lista'); refresh(true);
+      apilar('Volver a Top', () => {
+        if (state.openId) collapse(state.openId); state.openId = null; $('main').classList.remove('una');
+        state.soloTop = antes.soloTop; state.days = antes.days; refresh(false);
+        setSeccion('top'); window.scrollTo(0, antes.y);
+      }, false, 'top');
+      if (vc) openCartera(vc, true);
+    }
     const cta = $('tpRuta'); if (cta) cta.onclick = () => irRuta(null);
     box.querySelectorAll('.tp-fila').forEach(b => b.onclick = () => irRuta(b.dataset.vc));
+    box.querySelectorAll('.tp-gcab').forEach(b => b.onclick = () => { state.topDay = null; irRutaTodos(b.dataset.vc); });
     if (F){ F.enlazar(box); if ($('fotosTop')) F.enTop($('fotosTop')); }
     if (window.TopFoco && $('tfAnalisis')) window.TopFoco.analisis($('tfAnalisis'), base.filter(c => !isVacante(c)));
   }
