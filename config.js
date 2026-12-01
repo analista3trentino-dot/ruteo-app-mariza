@@ -68,7 +68,7 @@ const STOCK_MINIMO = 1000;
 
 // Vendedores mixtos (marcan por Trentino y por Apolo): sus visitas por Apolo se suman
 // a su cartera TR. Si se agrega uno nuevo, sumalo a la lista.
-const MIXTOS = ["TR1621", "TR1737", "TR1821", "TR1933", "TR1934"];
+const MIXTOS = ["TR1621", "TR1737", "TR1821", "TR1839", "TR1933", "TR1934"];
 
 // Clientes que NO son top aunque tengan uno de esos PM (código del subcliente)
 const TOP_EXCLUIR = [
