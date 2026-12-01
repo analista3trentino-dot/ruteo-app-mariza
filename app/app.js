@@ -687,15 +687,59 @@
   const DIAS_L = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   const FECHA_LARGA = `${DIAS_L[now.getDay()]} ${now.getDate()} de ${MESES_L[now.getMonth()]}`;
   const SALUDO = () => { const h = new Date().getHours(); return h < 12 ? '¡Buen día' : h < 19 ? '¡Buenas tardes' : '¡Buenas noches'; };
+  // Frase del día: una distinta cada día, en un orden mezclado (no se repite por semana).
+  // Con más de 120 frases, la misma no vuelve a salir hasta dentro de 4 meses.
   const FRASES = [
     'Que sea un gran día de ventas.', 'Cada visita suma: ¡vamos por todas!', 'Un cliente bien atendido vuelve siempre.',
     'Hoy es un buen día para superar la meta.', 'Paso a paso se llega lejos.', 'Tu ruta, tu oportunidad. ¡Éxitos!',
     'Gracias por el esfuerzo de todos los días.', 'Lo que se mide, se mejora.', 'Una buena exhibición vende sola.',
     'Hoy sumamos clientes y sonrisas.', 'El equipo somos todos. ¡A la cancha!', 'Constancia: el secreto de los mejores.',
-    'Cada góndola completa es una venta más.', 'Arrancamos con todo. ¡Buena jornada!'
+    'Cada góndola completa es una venta más.', 'Arrancamos con todo. ¡Buena jornada!', 'La primera visita marca el ritmo del día.',
+    'Un buen saludo abre más puertas que una oferta.', 'Escuchar al cliente también es vender.', 'Hoy alguien está esperando tu visita.',
+    'Las ventas grandes empiezan con pedidos chicos.', 'Ordená la góndola y la venta llega sola.', 'El que llega temprano elige el mejor lugar.',
+    'Cada «no» te acerca a un «sí».', 'Volvé a ofrecer: hoy puede ser el día.', 'Un cliente contento es tu mejor publicidad.',
+    'Hacé que cada visita valga la pena.', 'La meta del mes se gana día a día.', 'Lo difícil hoy es costumbre mañana.',
+    'Conocer a tu cliente es tu mejor herramienta.', 'Hoy es un día para sumar, no para restar.', 'Tu sonrisa también se nota en la venta.',
+    'Detrás de cada pedido hay confianza ganada.', 'Mirá la góndola con ojos de cliente.', 'Un producto que no se ve no se vende.',
+    'Hoy probá ofrecer algo nuevo.', 'Lo que hacés hoy se ve en el cierre del mes.', 'Pequeñas mejoras, grandes resultados.',
+    'Visitar es sembrar; vender es cosechar.', 'El mejor momento para empezar es ahora.', 'Cumplir la ruta es cumplir con el cliente.',
+    'Ninguna visita es de rutina si la hacés bien.', 'Hoy, una cara más en la góndola.', 'La constancia le gana al talento que no trabaja.',
+    'Un pedido más por día hace la diferencia.', 'Preguntá qué le falta al cliente: ahí está la venta.', 'Cada cliente es un mundo. Conocelo.',
+    'Las marcas foco son tu mejor aliado.', 'Dejá cada punto de venta mejor de lo que lo encontraste.', 'Tu trabajo mueve al país. ¡Gracias!',
+    'Hoy salimos a ganar.', 'La actitud es la mitad de la venta.', 'No vendas productos, resolvé necesidades.',
+    'Un día bien planificado rinde el doble.', 'Las cosas buenas llegan a los que insisten.', 'Tu ruta de hoy es tu mejor oportunidad.',
+    'Pensá en grande, empezá por la próxima visita.', 'Hoy es un gran día para abrir un cliente nuevo.', 'La confianza se gana visita tras visita.',
+    'Una buena relación vale más que un descuento.', 'Cada día es una página nueva. Escribila bien.', 'El éxito es la suma de pequeños esfuerzos.',
+    'Hoy, más presencia en cada góndola.', 'Ser puntual también es vender.', 'Cuidá a tus clientes y ellos cuidan tus ventas.',
+    'Hacelo bien, aunque nadie esté mirando.', 'Lo que no se ofrece, no se vende.', 'Una buena pregunta vale más que mil argumentos.',
+    'Hoy vas a sorprender a alguien. ¡Dale!', 'La energía con la que arrancás marca el día.', 'Mejor que ayer: ese es el plan de hoy.',
+    'Que nadie se quede sin su visita hoy.', 'El precio importa; la atención, más.', 'El esfuerzo de hoy es el resultado de mañana.',
+    'Detalles que venden: precio visible y góndola llena.', 'Hoy cerramos con algo más que ayer.', 'Equipo que se apoya, equipo que gana.',
+    'Tu cliente recuerda cómo lo hiciste sentir.', 'No hay día flojo para un buen vendedor.', 'Cada visita es una oportunidad de aprender.',
+    'Vendé con ganas, que se contagia.', 'Hoy es un día ideal para ampliar el surtido.', 'El cliente fiel se construye con cumplimiento.',
+    'Si se puede soñar, se puede vender.', 'Hagamos que hoy cuente.', 'Ganar es un hábito. Empezá hoy.',
+    'Un buen día empieza con una buena primera visita.', 'Lo importante no es llegar, es volver.', 'Mantené el foco y el resto llega.',
+    'Cada cliente top merece tu mejor versión.', 'Hoy salimos con la ruta y con ganas.', 'Una góndola ordenada habla bien de vos.',
+    'Las metas se cumplen con pasos firmes.', 'Hoy dejá huella en cada cliente.', 'Ofrecé siempre una cosa más.',
+    'El trabajo bien hecho no tiene apuro.', 'Tu esfuerzo se nota. ¡Seguí así!', 'El cliente compra a quien le da confianza.',
+    'Cada visita cuenta, incluso las difíciles.', 'Hoy toca dar lo mejor.', 'Planificá, visitá, vendé, repetí.',
+    'Que el cansancio no le gane a las ganas.', 'Hoy es un buen día para romperla.', 'Nadie vende como vos cuando lo hacés con ganas.',
+    'Sumá un cliente nuevo esta semana.', 'La diferencia está en los detalles.', 'Buenas ventas empiezan con buenas visitas.',
+    'Cada día tiene su oportunidad: encontrala.', 'Ser constante es ser confiable.', 'Hoy, ruta completa y clientes felices.',
+    'Tu palabra es tu mejor contrato.', 'El que persevera, vende.', 'Hoy cada pedido suma para el equipo.',
+    'Lo simple bien hecho es lo que funciona.', 'Ponele corazón a cada visita.', 'Hoy la meta está más cerca que ayer.',
+    'Que tu cliente te espere con gusto.', 'Visitá como si fuera tu mejor cliente.', 'Un buen vendedor nunca deja de aprender.',
+    'Hoy hay que ir por más.', 'Gran equipo, grandes resultados.', 'El mejor argumento es un buen servicio.',
+    'Hoy la góndola tiene que brillar.', 'Cerrá el día sabiendo que diste todo.'
   ];
   const diaDelAnio = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);
-  const FRASE_DIA = FRASES[diaDelAnio % FRASES.length];
+  const FRASE_DIA = (() => {
+    // mezcla fija para cada año (todos ven la misma frase el mismo día)
+    let x = now.getFullYear() * 9301 + 49297; const azar = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const orden = FRASES.map((_, i) => i);
+    for (let i = orden.length - 1; i > 0; i--){ const j = Math.floor(azar() * (i + 1)); [orden[i], orden[j]] = [orden[j], orden[i]]; }
+    return FRASES[orden[diaDelAnio % orden.length]];
+  })();
   const NOMBRE_PILA = () => {
     const t = s => String(s || '').trim().split(/\s+/)[0] || '';
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
