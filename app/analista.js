@@ -1,8 +1,10 @@
 // =====================================================================
-//  ANALISTA · LABORATORIO DE IA
-//  Sacás (o elegís) dos fotos de cualquier cosa, ANTES y AHORA, y la IA
-//  de Google (Gemini, en el script de fotos) dice si mejoró o no.
-//  No se guarda nada en Drive ni en la planilla: es solo para probar.
+//  ANALISTA
+//  · Cambios de precios: compara la lista de precios nueva con la anterior
+//    (informe + Excel de cambios). Ver app/cambiosprecios.js
+//  · Laboratorio de IA: sacás (o elegís) dos fotos de cualquier cosa, ANTES
+//    y AHORA, y la IA de Google (Gemini, en el script de fotos) dice si mejoró.
+//    No se guarda nada en Drive ni en la planilla: es solo para probar.
 // =====================================================================
 (function () {
   const URL_F = typeof FOTOS_URL !== 'undefined' ? FOTOS_URL : '';
@@ -58,10 +60,66 @@
       ${ia.sugerencia ? `<div class="tf-ia-sug">💡 ${esc(ia.sugerencia)}</div>` : ''}
       <div class="tf-ia-nota">Respondió en ${(st.t / 1000).toFixed(1)} s · modelo ${esc(ia.modelo || '—')}</div></div>`;
   }
+  // ---------------- menú de la analista ----------------
+  let vista = 'menu', precios = {cargando: false, res: null, error: '', abierto: ''};
+  const gs = n => n == null ? '—' : Math.round(n).toLocaleString('es-PY');
+  const pc = n => n == null ? '' : (n > 0 ? '+' : '') + n.toFixed(1).replace('.', ',') + '%';
+  const VISTO = 'ruteoTR1_anaPreciosVisto';
+  const firma = res => res.map(r => r.id + ':' + r.nueva.archivo).join('|');
+  function pintarMenu(){
+    const r = precios.res, nuevo = r && r.some(x => x.ant && x.cambios) && (() => { try { return localStorage.getItem(VISTO) !== firma(r); } catch(e){ return true; } })();
+    const sub = precios.cargando ? 'Revisando las listas…' : r ? r.map(x => `${x.nombre}: ${x.ant ? (x.cambios ? x.cambios + ' cambios' : 'sin cambios') : 'primera versión'} · ${window.CambiosPrecios.fechaCorta(x.nueva.fecha)}`).join('<br>') : precios.error ? 'No se pudieron leer las listas' : 'Compará la lista nueva con la anterior';
+    box.querySelector('.la-cab h2').textContent = 'Mi panel';
+    box.querySelector('.la-cuerpo').innerHTML = `
+      <p class="la-intro">Elegí qué querés revisar.</p>
+      <button type="button" class="an-op" data-ir="precios">${nuevo ? '<span class="an-nuevo">Nuevo</span>' : ''}<span class="an-ic pr">💲</span><span class="an-tx"><b>Cambios de precios</b><small>${sub}</small></span><span class="an-fl">›</span></button>
+      <button type="button" class="an-op" data-ir="lab"><span class="an-ic ia">✨</span><span class="an-tx"><b>Laboratorio de IA</b><small>Comparar dos fotos, antes y ahora</small></span><span class="an-fl">›</span></button>`;
+  }
+  const filaP = p => {
+    const t = p.tipo, n = t === 'Nuevo', q = t === 'Quitado';
+    const precio = n ? `<b>${gs(p.u)}</b>` : q ? `<s>${gs(p.u)}</s>` : `${gs(p.u0)} → <b>${gs(p.u1)}</b>`;
+    const tag = n ? '<em class="an-t nu">Nuevo</em>' : q ? '<em class="an-t qu">Quitado</em>' : t === 'Cambió precio caja' ? `<em class="an-t ig">Caja ${gs(p.c0)} → ${gs(p.c1)}</em>` : `<em class="an-t ${p.du > 0 ? 'su' : 'ba'}">${pc(p.pu)}</em>`;
+    return `<li><div><b>${esc(p.desc)}</b><small>Cód. ${esc(p.cod)}${p.ref ? ' · ' + esc(p.ref) : ''}</small></div><div class="an-pr">${precio}${tag}</div></li>`;
+  };
+  function pintarPrecios(){
+    box.querySelector('.la-cab h2').textContent = 'Cambios de precios';
+    const C = box.querySelector('.la-cuerpo'), CP = window.CambiosPrecios;
+    const volver = '<button type="button" class="an-volver" data-ir="menu">‹ Volver</button>';
+    if (precios.cargando || (!precios.res && !precios.error)){ C.innerHTML = volver + '<div class="tf-ia carga"><span class="tf-ia-spin"></span><div><b>Comparando las listas…</b><small>Leyendo la lista nueva y la anterior</small></div></div>'; return; }
+    if (precios.error){ C.innerHTML = volver + `<p class="la-warn">${esc(precios.error)}</p><button type="button" class="la-sec" data-recargar>Reintentar</button>`; return; }
+    const res = precios.res;
+    try { localStorage.setItem(VISTO, firma(res)); } catch(e){}
+    const bloque = (r, k, tit, cls) => {
+      const xs = r[k]; if (!xs.length) return '';
+      const id = r.id + k, ab = precios.abierto === id;
+      return `<div class="an-grupo"><button type="button" class="an-gcab ${cls}" data-abrir="${id}" aria-expanded="${ab}"><span>${tit}</span><b>${xs.length}</b><i>${ab ? '▾' : '▸'}</i></button>${ab ? `<ul class="an-lista">${xs.map(filaP).join('')}</ul>` : ''}</div>`;
+    };
+    C.innerHTML = volver + `<p class="la-intro">Se compara el archivo <b>más nuevo</b> de cada lista con el <b>anterior</b>. Se actualiza solo cada vez que subís una lista nueva.</p>` +
+      res.map(r => `<section class="an-lp">
+        <div class="an-lpcab"><b>${esc(r.nombre)}</b><small>${CP.fechaCorta(r.nueva.fecha)}${r.ant ? ' · antes ' + CP.fechaCorta(r.ant.fecha) : ''}</small></div>
+        ${!r.ant ? '<p class="an-nada">Es la primera versión cargada de esta lista: todavía no hay con qué comparar.</p>' : !r.cambios ? '<p class="an-nada">Sin cambios respecto a la lista anterior.</p>' : `
+        <div class="an-kpis"><div class="su"><b>${r.sube.length}</b><small>▲ Subieron</small></div><div class="ba"><b>${r.baja.length}</b><small>▼ Bajaron</small></div><div class="nu"><b>${r.nuevos.length}</b><small>＋ Nuevos</small></div><div class="qu"><b>${r.quitados.length}</b><small>✕ Quitados</small></div></div>
+        <p class="an-ig">${gs(r.iguales)} artículos sin cambio · ${gs(r.total)} en la lista nueva</p>
+        ${bloque(r, 'sube', 'Subieron de precio', 'su')}${bloque(r, 'baja', 'Bajaron de precio', 'ba')}${bloque(r, 'soloCaja', 'Cambió solo el precio de la caja', 'ig')}${bloque(r, 'nuevos', 'Artículos nuevos', 'nu')}${bloque(r, 'quitados', 'Ya no están en la lista', 'qu')}`}
+        <p class="an-arch">Nuevo: ${esc(r.nueva.archivo)}${r.ant ? '<br>Anterior: ' + esc(r.ant.archivo) : ''}</p>
+      </section>`).join('') + `
+      <button type="button" class="la-btn an-xls" data-xls>⬇ Descargar Excel de cambios</button>
+      <button type="button" class="la-sec" data-copiar>📋 Copiar informe para WhatsApp</button>`;
+  }
+  function cargarPrecios(forzar){
+    if (!window.CambiosPrecios) { precios.error = 'Falta el módulo de cambios de precios.'; return; }
+    precios.cargando = true; precios.error = '';
+    window.CambiosPrecios.calcular(forzar).then(r => { precios.res = r; }).catch(e => { precios.error = 'No se pudieron leer las listas de precios. Revisá la señal. (' + (e && e.message || e) + ')'; })
+      .finally(() => { precios.cargando = false; pintar(); });
+  }
   function pintar(){
     if (!box) return;
+    if (vista === 'menu') return pintarMenu();
+    if (vista === 'precios') return pintarPrecios();
+    box.querySelector('.la-cab h2').textContent = 'Laboratorio de IA';
     const listo = st.antes && st.ahora && !st.cargando;
     box.querySelector('.la-cuerpo').innerHTML = `
+      <button type="button" class="an-volver" data-ir="menu">‹ Volver</button>
       <p class="la-intro">Sacale foto a <b>cualquier cosa</b> dos veces (antes y ahora) y mirá qué dice la IA. <b>No se guarda nada</b>: es solo para probar.</p>
       <div class="la-par">${caja('antes', 'Antes')}${caja('ahora', 'Ahora')}</div>
       <label class="la-lbl" for="laFoco">¿En qué querés que se fije? <small>(opcional)</small></label>
@@ -103,17 +161,23 @@
   function abrir(){
     if (box) return;
     box = document.createElement('div'); box.className = 'la-capa'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Laboratorio de IA');
-    box.innerHTML = `<div class="la-hoja"><header class="la-cab"><div><small>Analista</small><h2>Laboratorio de IA</h2></div><button type="button" class="la-x" aria-label="Cerrar">✕</button></header><div class="la-cuerpo"></div></div>`;
+    box.innerHTML = `<div class="la-hoja"><header class="la-cab"><div><small>Analista</small><h2>Mi panel</h2></div><button type="button" class="la-x" aria-label="Cerrar">✕</button></header><div class="la-cuerpo"></div></div>`;
     document.body.appendChild(box);
     requestAnimationFrame(() => box.classList.add('in'));
     box.querySelector('.la-x').onclick = cerrar;
     box.addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.ir){ vista = t.dataset.ir; if (vista === 'precios' && !precios.res && !precios.cargando) cargarPrecios(); pintar(); box.querySelector('.la-hoja').scrollTop = 0; return; }
+      if (t.dataset.abrir){ precios.abierto = precios.abierto === t.dataset.abrir ? '' : t.dataset.abrir; pintar(); return; }
+      if (t.hasAttribute('data-recargar')){ cargarPrecios(true); pintar(); return; }
+      if (t.hasAttribute('data-xls')){ t.disabled = true; window.CambiosPrecios.excel(precios.res).catch(e => alert('No se pudo armar el Excel: ' + e.message)).finally(() => { t.disabled = false; }); return; }
+      if (t.hasAttribute('data-copiar')){ const tx = window.CambiosPrecios.texto(precios.res); const ok = () => { t.textContent = '✓ Copiado'; setTimeout(() => { t.textContent = '📋 Copiar informe para WhatsApp'; }, 1800); };
+        if (navigator.clipboard) navigator.clipboard.writeText(tx).then(ok).catch(() => prompt('Copiá el informe:', tx)); else prompt('Copiá el informe:', tx); return; }
       if (t.dataset.sacar || t.dataset.otra) elegir(t.dataset.sacar || t.dataset.otra);
       else if (t.hasAttribute('data-comparar')) comparar();
       else if (t.hasAttribute('data-nuevo')){ st = {antes: null, ahora: null, foco: st.foco, ia: null, cargando: false, t: 0}; pintar(); box.querySelector('.la-hoja').scrollTop = 0; }
     });
-    pintar();
+    vista = 'menu'; pintar(); cargarPrecios();
   }
   function cerrar(){ if (!box) return; const b = box; box = null; b.classList.remove('in'); setTimeout(() => b.remove(), 250); }
   window.LabIA = {abrir, cerrar};
