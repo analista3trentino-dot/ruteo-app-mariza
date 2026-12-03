@@ -219,19 +219,53 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
   const sched = cl => String(cl[3] || '').split(',').map(s => DAYMAP[s.trim()]).filter(Boolean);
 
   // --- Cálculos ---
+  // ---- Clientes cerrados (bajas.js): sus visitas se compensan con visitas a clientes de otro día
+  //      (o fuera de ruta) de la MISMA semana. Cada visita "de más" tapa una visita del cerrado.
+  const cerrDesde = (c, cl) => window.Bajas && cl && cl[6] ? window.Bajas.cerradoDesde(c.vc, cl[6]) : '';
+  function compensa(c, ds){
+    if (!window.Bajas) return null;
+    const vis = porCartera.get(c.vc) || new Map(), cerr = new Map();
+    c.cl.forEach((cl, i) => { if (esGemelo(c, i)) return; const f = cerrDesde(c, cl); if (f) cerr.set(i, f); });
+    if (!cerr.size) return null;
+    const res = {slots: new Map(), ok: new Set(), total: 0, pend: 0};
+    const sem = new Map(); ds.forEach(d => { const l = lunesDe(d); if (!sem.has(l)) sem.set(l, []); sem.get(l).push(d); });
+    sem.forEach((l_, lun) => {
+      const dd = DATES.filter(d => lunesDe(d) === lun && d >= inicioDe(c));   // la semana entera (aunque el rango corte)
+      const slots = [], libres = [];
+      c.cl.forEach((cl, i) => {
+        if (esGemelo(c, i)) return;
+        const s = diasDe(c, i, cl), v = vis.get(i) || new Map(), f = cerr.get(i);
+        if (f){ dd.forEach(d => { if (d >= f && s.includes(wday(d)) && !v.has(d) && !enCurso(d)) slots.push({i, d}); }); return; }
+        const visD = dd.filter(d => v.has(d)), off = visD.filter(d => !s.includes(wday(d)));
+        const falto = dd.filter(d => s.includes(wday(d)) && !v.has(d) && !enCurso(d)).length;
+        off.slice(Math.min(off.length, falto)).forEach(d => libres.push(d));   // las que no tapan una falta del mismo cliente
+      });
+      (fuera.get(c.vc) || new Map()).forEach(o => dd.forEach(d => { if (o.dias.has(d)) libres.push(d); }));
+      slots.sort((a, b) => a.d < b.d ? -1 : 1);
+      slots.forEach(sl => {
+        const ok = libres.length > 0; if (ok) libres.shift();
+        if (!res.slots.has(sl.i)) res.slots.set(sl.i, []); res.slots.get(sl.i).push({d: sl.d, ok});
+        if (ok){ res.ok.add(sl.i + '|' + sl.d); if (ds.includes(sl.d)) res.total++; } else if (ds.includes(sl.d)) res.pend++;
+      });
+    });
+    return res;
+  }
   function delDia(c, d){
-    if (d < inicioDe(c)) return {si: [], no: [], otro: [], fuera: [], toca: 0, visitas: 0, conVenta: 0, monto: 0, nuevo: true};
+    if (d < inicioDe(c)) return {si: [], no: [], otro: [], fuera: [], cerr: [], comp: 0, toca: 0, visitas: 0, conVenta: 0, monto: 0, nuevo: true};
     const w = wday(d), vis = porCartera.get(c.vc) || new Map();
-    const si = [], no = [], otro = [];
+    const si = [], no = [], otro = [], cerr = [];
+    const CP = compensa(c, [d]);
     c.cl.forEach((cl, i) => {
       if (esGemelo(c, i)) return;
-      const hit = vis.has(i) ? vis.get(i).get(d) : null, toca = diasDe(c, i, cl).includes(w);
-      if (toca) (hit ? si : no).push({cl, hit}); else if (hit) otro.push({cl, hit});
+      const hit = vis.has(i) ? vis.get(i).get(d) : null, toca = diasDe(c, i, cl).includes(w), f = cerrDesde(c, cl);
+      if (toca && !hit && f && d >= f) cerr.push({cl, ok: !!(CP && CP.ok.has(i + '|' + d))});
+      else if (toca) (hit ? si : no).push({cl, hit}); else if (hit) otro.push({cl, hit});
     });
+    const comp = cerr.filter(o => o.ok).length;
     const fu = []; (fuera.get(c.vc) || new Map()).forEach(f => { const h = f.dias.get(d); if (h) fu.push({cl: [ '', '', f.name, '', null, null, f.code ], hit: h, fuera: true}); });
     const visitas = si.concat(otro, fu);
     const conVenta = visitas.filter(o => o.hit[2]).length, monto = visitas.reduce((t, o) => t + (o.hit[3] || 0), 0);
-    return {si, no, otro, fuera: fu, toca: si.length + no.length, visitas: visitas.length, conVenta, monto};
+    return {si, no, otro, fuera: fu, cerr, comp, toca: si.length + no.length + cerr.length, visitas: visitas.length, conVenta, monto};
   }
   function delMes(c, m){ return delRango(c, DATES.filter(d => d.startsWith(m))); }
   function delRango(c, ds){
@@ -262,7 +296,21 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       fu.push({name: f.name, code: f.code, n: ks.length});
       ks.forEach(d => { const x = f.dias.get(d); visitas++; if (x[2]) conVenta++; monto += x[3] || 0; });
     });
-    return {prog, hechas, enDia, otroDia, cli, cliVis, lista, fuera: fu, dias: ds.length, visitas, conVenta, monto};
+    // clientes cerrados: las visitas compensadas cuentan como hechas (y el cliente como cubierto)
+    let comp = 0, compPend = 0;
+    const CP = compensa(c, ds.filter(d => !enCurso(d)));
+    if (CP){
+      lista.forEach(o => {
+        const i = c.cl.indexOf(o.cl), sl = CP.slots.get(i); if (!cerrDesde(c, o.cl)) return;
+        o.cerr = true; if (!sl) return;
+        const k = sl.filter(x => x.ok && ds.includes(x.d)).length, pn = sl.filter(x => !x.ok && ds.includes(x.d)).length;
+        o.comp = k; o.compPend = pn;
+        const h2 = Math.min(o.p, o.h + k); hechas += h2 - o.h; comp += h2 - o.h; compPend += pn;
+        if (!o.a && k) cliVis++;
+        o.h = h2;
+      });
+    }
+    return {prog, hechas, enDia, otroDia, cli, cliVis, lista, fuera: fu, dias: ds.length, visitas, conVenta, monto, comp, compPend};
   }
 
   // --- Pantalla ---
@@ -304,6 +352,11 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
     h += x.si.length ? x.si.slice().sort(porHora).map(o => filaCliente(o.cl, (o.hit[0] || '') + (o.hit[1] && o.hit[1] !== o.hit[0] ? '–' + o.hit[1] : ''), '', o.hit[4])).join('') : `<p class="vs-nada">Ninguno.</p>`;
     if (x.fuera.length) h += `<div class="vs-sec fu">Fuera de su ruteo <b>${x.fuera.length}</b><small>Hora</small></div>` + x.fuera.slice().sort(porHora).map(o => filaCliente(o.cl, o.hit[0] || '', '', o.hit[4])).join('');
     if (x.otro.length) h += `<p class="vs-nada">Además visitó ${x.otro.length} ${x.otro.length === 1 ? 'cliente' : 'clientes'} de otro día de su ruteo.</p>`;
+    if (x.cerr && x.cerr.length){
+      h += `<div class="vs-sec ce">Clientes cerrados <b>${x.cerr.length}</b><small>Visita</small></div>`;
+      h += x.cerr.map(o => filaCliente(o.cl, o.ok ? 'Compensada' : 'Falta compensar', o.ok ? 'good' : 'mid')).join('');
+      h += `<p class="vs-nada">La visita de un cliente cerrado se compensa con una visita a un cliente de otro día (o fuera de ruta) en la misma semana.</p>`;
+    }
     return h;
   }
   // Detalle de un vendedor en el mes: clientes sin visita y clientes con visitas de menos
@@ -314,9 +367,10 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
   }
   function detalleMes_(x){
     const porNombre = (a, b) => String(a.cl[2]).localeCompare(String(b.cl[2]), 'es');
-    const nunca = x.lista.filter(o => o.p && !o.a).sort(porNombre);
-    const faltan = x.lista.filter(o => o.a && o.h < o.p).sort((a, b) => (b.p - b.h) - (a.p - a.h) || porNombre(a, b));
-    const ok = x.lista.filter(o => o.p && o.h >= o.p).length;
+    const cerr = x.lista.filter(o => o.cerr).sort(porNombre), norm_ = x.lista.filter(o => !o.cerr);
+    const nunca = norm_.filter(o => o.p && !o.a).sort(porNombre);
+    const faltan = norm_.filter(o => o.a && o.h < o.p).sort((a, b) => (b.p - b.h) - (a.p - a.h) || porNombre(a, b));
+    const ok = norm_.filter(o => o.p && o.h >= o.p).length;
     let h = `<div class="vs-sec no">Sin ninguna visita <b>${nunca.length}</b></div>`;
     h += nunca.length ? nunca.map(o => filaCliente(o.cl, `0 de ${o.p}`, 'bad')).join('') : `<p class="vs-nada">Todos sus clientes tuvieron al menos una visita.</p>`;
     if (faltan.length){
@@ -324,6 +378,11 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       h += faltan.map(o => filaCliente(o.cl, `${o.h} de ${o.p}`, 'mid')).join('');
     }
     h += `<p class="vs-nada">${ok} ${ok === 1 ? 'cliente tuvo' : 'clientes tuvieron'} todas sus visitas.</p>`;
+    if (cerr.length){
+      h += `<div class="vs-sec ce">Clientes cerrados <b>${cerr.length}</b><small>Compensadas</small></div>`;
+      h += cerr.map(o => filaCliente(o.cl, `${o.h} de ${o.p}`, o.h >= o.p ? 'good' : 'mid')).join('');
+      h += `<p class="vs-nada">${x.comp ? `<b>${x.comp}</b> ${x.comp === 1 ? 'visita compensada' : 'visitas compensadas'} con clientes de otro día o fuera de ruta.` : ''}${x.compPend ? ` Le ${x.compPend === 1 ? 'falta compensar 1 visita' : 'faltan compensar ' + x.compPend + ' visitas'}.` : ''}</p>`;
+    }
     return h;
   }
 
@@ -356,7 +415,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
     const mesesSem = [...new Set(DSEM.map(d => d.slice(0, 7)))];
     const conMarcas = c => { const mc = marcasCartera.get(c.vc) || new Map(); return esSem ? mesesSem.some(m => mc.get(m)) : !!mc.get(ui.mes); };
     const filas = carts.filter(conMarcas).map(c => {
-      if (esDia){ const x = delDia(c, ui.dia); x.horas = horasDia(c, ui.dia); return {c, x, a: x.si.length, b: x.toca}; }
+      if (esDia){ const x = delDia(c, ui.dia); x.horas = horasDia(c, ui.dia); return {c, x, a: x.si.length + x.comp, b: x.toca}; }
       const x = esSem ? delRango(c, DSEM) : delMes(c, ui.mes);
       // horas del mes (o de la semana): días trabajados, horas de jornada y en clientes
       let dias = 0, jor = 0, en = 0; (esSem ? DSEM : DATES.filter(d => d.startsWith(ui.mes))).filter(d => !enCurso(d)).forEach(d => { const hd = horasDia(c, d); if (hd.visitas){ dias++; jor += hd.jornada; en += hd.enCli; } });
@@ -473,7 +532,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
         if (cur) return;
         if (hd.visitas && hd.fin != null && hd.fin < L.salida(d)) tp.push([d, hhmm(hd.fin)]);
         if (x.toca && !hd.visitas) sm.push([d, '']);
-        else if (x.toca){ const q = pct(x.si.length, x.toca); if (q < L.ruta) inc.push([d, q + '%']); }
+        else if (x.toca){ const q = pct(x.si.length + x.comp, x.toca); if (q < L.ruta) inc.push([d, q + '%']); }
       });
       const item = (xs, txt) => xs.length ? {n: nomT(c), s: c.vc + (esDia ? '' : ' · ' + xs.map(([d, h]) => diaC(d) + (h ? ' ' + h : '')).join(', ')), b: esDia ? (xs[0][1] || txt) : xs.length + (xs.length === 1 ? ' día' : ' días'), go: 'v:' + c.vc + ':' + xs[xs.length - 1][0]} : null;
       [[t, G.tarde], [tp, G.temp], [inc, G.inc], [sm, G.sinm]].forEach(([xs, g]) => { const it = item(xs, 'sin marcar'); if (it) g.push(it); });
@@ -583,6 +642,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
           y.no.forEach(o => fila(o, true, 'No visitado'));
           y.otro.forEach(o => fila(o, false, 'Visitado (otro día)'));
           y.fuera.forEach(o => fila(o, false, 'Fuera de ruta'));
+          (y.cerr || []).forEach(o => fila(o, true, o.ok ? 'Cerrado (compensado)' : 'Cerrado (falta compensar)'));
         });
       });
       return {dias: ds, res, det, largo, DIAS};
@@ -592,7 +652,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
     resumenUltimoDia(carts){
       if (estado !== 'ok' || !DATES.length) return null;
       const d = diaPorDefecto();
-      const filas = carts.filter(c => !window.RUTEO.isVacante(c) && (marcasCartera.get(c.vc) || new Map()).get(d.slice(0, 7))).map(c => { const x = delDia(c, d); return {c, si: x.si.length, toca: x.toca, no: x.no.map(o => o.cl[2])}; }).filter(f => f.toca);
+      const filas = carts.filter(c => !window.RUTEO.isVacante(c) && (marcasCartera.get(c.vc) || new Map()).get(d.slice(0, 7))).map(c => { const x = delDia(c, d); return {c, si: x.si.length + x.comp, toca: x.toca, no: x.no.map(o => o.cl[2])}; }).filter(f => f.toca);
       return {dia: d, largo: largo(d), filas};
     },
     mostrar(){ cargar(); pintar(); },
