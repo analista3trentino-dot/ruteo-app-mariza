@@ -158,7 +158,7 @@ const TACTICOS = {
 //  Para sacarla antes poné activo: false.
 // =====================================================================
 const VENDEDOR_SEMANA = {
-  activo: true,
+  activo: false,               // sacado a pedido (3/12)
   estilo: "azul",                // diseño: "azul", "clara", "dorada" o "cinta"
   desde: "2026-11-29",            // primer día que se muestra (AAAA-MM-DD)
   hasta: "2026-12-05",            // último día que se muestra (sábado)
