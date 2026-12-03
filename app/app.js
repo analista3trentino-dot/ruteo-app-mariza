@@ -642,7 +642,7 @@
     box.innerHTML = `<div class="tv-wrap">
       <div class="tv-head">
         <h2>${MODO_VENDEDOR ? 'Tus clientes top' : 'Clientes top'}</h2>
-        <p>${esc(quien)} <b>${totCli}</b> ${totCli === 1 ? 'cliente top' : 'clientes top'}. Cada semana, una ficha por cliente: <b>ampliación</b>, <b>reposición</b> con foto e <b>ingreso</b>.</p>
+        <p>${esc(quien)} <b>${totCli}</b> ${totCli === 1 ? 'cliente top' : 'clientes top'}. ${MODO_VENDEDOR ? 'Cada semana: <b>reposición con foto</b> de cada cliente, siguiendo el <b>plan de acción</b> de tu supervisor.' : 'Cada semana, una ficha por cliente: <b>ampliación</b>, <b>reposición</b> con foto e <b>ingreso</b>. El vendedor hace su reposición con foto y lee tu <b>plan de acción</b>.'}</p>
       </div>
       <div id="fotosTop"></div>
       <h3 class="tp-h">${MODO_VENDEDOR ? 'Tu semana' : 'Todos los clientes top'}</h3>
