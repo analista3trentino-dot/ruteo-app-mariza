@@ -41,7 +41,7 @@
   function resumen(cl){ const A = analizar(cl); return {amp: A.amp.length, rep: A.rep.length, ing: A.ing.length, cob: A.cob}; }
 
   // ---- Respuestas: borrador del vendedor (queda guardado en el celular) ----
-  const KB = cod => 'ruteoTR1_ficha_' + cod;
+  const KB = cod => (R_().modo === 'vendedor' ? 'ruteoTR1_fichaV_' : 'ruteoTR1_ficha_') + cod;
   const fotosMem = {};   // fotos sacadas (no se pueden guardar en el celular hasta enviarlas)
   function borrador(cod){
     let r = null; try { r = JSON.parse(localStorage.getItem(KB(cod)) || 'null'); } catch(e){}
@@ -53,24 +53,35 @@
     const copia = JSON.parse(JSON.stringify(r, (k, v) => k === 'foto' ? undefined : v));
     try { localStorage.setItem(KB(cod), JSON.stringify(copia)); } catch(e){}
   }
+  // ---- Plan de acción (lo escribe el supervisor, lo lee el vendedor en Reposición) ----
+  const esVend = x => /^Vend\./i.test(String(x['Cargado por'] || ''));
+  function planDe(cl){
+    const F_ = window.Fotos, rows = F_ && F_.gestion ? F_.gestion().filter(x => x['Código'] === cl[6]) : [];
+    let p = null, leido = null;
+    rows.forEach(x => { if (x['Acción'] === 'Plan de acción' && String(x.Comentario || '').trim() && (!p || (x.Fecha + (x.Hora || '')) > (p.fecha + p.hora))) p = {texto: String(x.Comentario).trim(), fecha: x.Fecha, hora: x.Hora || '', quien: String(x['Cargado por'] || '').replace(/^Sup\.\s*/i, 'SPV ')}; });
+    if (p) rows.forEach(x => { if (x['Acción'] === 'Plan leído' && (x.Fecha + (x.Hora || '')) >= (p.fecha + p.hora) && (!leido || x.Fecha > leido.fecha)) leido = {fecha: x.Fecha, hora: x.Hora || ''}; });
+    if (p) p.leido = leido;
+    return p;
+  }
   // Análisis IA guardado en la hoja (texto compacto) -> objeto para mostrar
-  function leerIA(t){ try { const o = JSON.parse(t || ''); return o && o.v ? {veredicto: o.v, titulo: o.t, caras_antes: o.a, caras_ahora: o.n, puntos: (o.p || []).map(x => ({tipo: x[0], texto: x[1]})), sugerencia: o.s} : null; } catch(e){ return null; } }
+  function leerIA(t){ try { const o = JSON.parse(t || ''); return o && o.v ? {solo: !!o.u, veredicto: o.v, titulo: o.t, caras_antes: o.a, caras_ahora: o.n, puntos: (o.p || []).map(x => ({tipo: x[0], texto: x[1]})), sugerencia: o.s} : null; } catch(e){ return null; } }
   // Lo último que envió el vendedor (para el supervisor): de la hoja Gestion TOP
   function desdeGestion(cl){
     const F = window.Fotos, rows = F && F.gestion ? F.gestion().filter(x => x['Código'] === cl[6]) : [];
     const r = {amp: {}, ing: {}, rep: {}, stk: {}, fecha: '', hora: '', quien: '', coms: []};
+    const PLAN = /^Plan /;
     const porNombre = {}; MF.cats.forEach(c => porNombre[nombreCat(c)] = c.id);
     rows.slice().reverse().forEach(x => {   // del más viejo al más nuevo: queda lo último
       const id = porNombre[x.Marca + ' · ' + x['Categoría']];
       if (!r.fecha || x.Fecha > r.fecha){ r.fecha = x.Fecha; r.coms = []; }
-      if (x.Fecha === r.fecha){ r.hora = x.Hora || r.hora; r.quien = x['Cargado por'] || ('SPV ' + ((R_().nombreSup && R_().nombreSup(x.Supervisor)) || x.Supervisor || '')); if (String(x.Comentario || '').trim()) r.coms.push({acc: x['Acción'], prod: x.Producto || (x.Marca + ' · ' + x['Categoría']), resp: x.Respuesta, com: x.Comentario}); }
+      if (x.Fecha === r.fecha){ r.hora = x.Hora || r.hora; r.quien = x['Cargado por'] || ('SPV ' + ((R_().nombreSup && R_().nombreSup(x.Supervisor)) || x.Supervisor || '')); if (String(x.Comentario || '').trim() && !PLAN.test(x['Acción'])) r.coms.push({acc: x['Acción'], prod: x.Producto || (x.Marca + ' · ' + x['Categoría']), resp: x.Respuesta, com: x.Comentario}); }
       if (x['Acción'] === 'Stock'){ if (x.Fecha === r.fecha) r.stk[x['Cód. artículo']] = x['Stock PDV']; }
       else if (x['Acción'] === 'Ampliación') r.amp[x['Cód. artículo']] = {v: /^se ofreci/i.test(x.Respuesta) ? 'si' : 'no', com: x.Comentario, f: x.Fecha};
       else if (x['Acción'] === 'Ingreso') r.ing[x['Cód. artículo']] = {v: /^acept/i.test(x.Respuesta) ? 'si' : 'no', com: x.Comentario, f: x.Fecha};
       else if (x['Acción'] === 'Reposición' && id){
         const m = String(x['Enlace foto'] || '').match(/\/d\/([\w-]+)/);
         r.rep[id] = {ubic: /ubicaci[oó]n s[ií]/i.test(x.Respuesta) ? 'si' : 'no', part: /participaci[oó]n s[ií]/i.test(x.Respuesta) ? 'si' : 'no', tenemos: x['Caras tenemos'], faltan: x['Caras faltan'], ok: true, f: x.Fecha,
-          foto: m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : '', ia: leerIA(x['Análisis IA'])};
+          foto: m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : '', ia: leerIA(x['Análisis IA']), vend: esVend(x)};
       }
     });
     return r;
@@ -119,22 +130,24 @@
   function toast(t){ const el = document.createElement('div'); el.className = 'tf-toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
   // Quién completa la ficha: el supervisor (nombre de vendedores.js) o su código
-  const quienCarga = () => { const R = R_(), k = R.miSup || ''; const n = R.nombreSup ? R.nombreSup(k) : ''; return 'Sup. ' + (n ? n.split(' ').slice(0, 2).join(' ') : k); };
+  const quienCarga = () => { const R = R_(); if (R.modo === 'vendedor' && F) return 'Vend. ' + nom(F.c.vn).split(' ').slice(0, 2).join(' '); const k = R.miSup || ''; const n = R.nombreSup ? R.nombreSup(k) : ''; return 'Sup. ' + (n ? n.split(' ').slice(0, 2).join(' ') : k); };
   // ================= FICHA =================
   // La hoja se arma una sola vez; cada toque actualiza solo la parte que cambió (más rápido).
   let F = null;   // {c, cl, tab, abierto, ro, r, A}
   function abrir(c, cl, soloVer){
     // La ficha la completa el SUPERVISOR (de su equipo). Jefatura y vendedores solo la ven.
-    const ro = soloVer || R_().modo !== 'supervisor';
-    F = {c, cl, tab: 'amp', abierto: '', ro, A: analizar(cl), r: ro ? desdeGestion(cl) : borrador(cl[6])};
-    if (!F.A.amp.length) F.tab = F.A.rep.length ? 'rep' : 'ing';
+    // El VENDEDOR solo hace Reposición (foto + IA) y lee el plan de acción de su supervisor.
+    const vend = !soloVer && R_().modo === 'vendedor';
+    const ro = soloVer || (R_().modo !== 'supervisor' && !vend);
+    F = {c, cl, tab: 'amp', abierto: '', ro, vend, A: analizar(cl), r: ro ? desdeGestion(cl) : borrador(cl[6]), plan: planDe(cl)};
+    if (vend || !F.A.amp.length) F.tab = F.A.rep.length || vend ? 'rep' : 'ing';
     let box = $('tfCapa'); if (!box){ box = document.createElement('div'); box.id = 'tfCapa'; document.body.appendChild(box); enlazarCapa(box); }
     const A = F.A;
     box.innerHTML = `<div class="tf-hoja" role="dialog" aria-modal="true" aria-label="Ficha del cliente top">
       <div class="tf-cab"><div class="tf-in">
         <div class="tf-fila"><button type="button" class="tf-x" data-cerrar aria-label="Volver"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="15 6 9 12 15 18"/></svg></button>
           <div class="tf-t"><b>${esc(cl[2])}</b><small>${esc(cl[6])}${cl[9] ? ' · venta ' + esc(cl[9]) : ''} · PM ${esc(cl[8])} · compró ${mill(A.d.t || 0)} (${esc(MF.fecha)})</small></div>${anillo(A.cob)}</div>
-        <div class="tf-tabs" role="tablist" id="tfTabs"></div>
+        <div class="tf-tabs${F.vend ? ' uno' : ''}" role="tablist" id="tfTabs"></div>
       </div></div>
       <div class="tf-cuerpo"><div class="tf-in" id="tfCuerpo"></div></div>
       ${ro ? '' : `<div class="tf-pie"><div class="tf-in" id="tfPie"></div></div>`}
@@ -160,6 +173,7 @@
   function pintarTabs(){
     const {A, r} = F, nAmp = A.amp.reduce((t, x) => t + x.falta.length, 0), repOk = A.rep.filter(x => (r.rep[x.cat.id] || {}).ok).length;
     const TABS = [['amp', 'Ampliación', A.amp.length + ' marcas · ' + nAmp + ' prod.', 'var(--acento)'], ['rep', 'Reposición', repOk + ' de ' + A.rep.length + ' con foto', 'var(--esmeralda)'], ['stk', 'Stock PDV', (F.ro ? Object.keys(F.r.stk || {}).length : cuenta().stk) + ' de ' + A.stk.reduce((t, x) => t + x.skus.length, 0) + ' cargados', '#7C5CFF'], ['ing', 'Ingreso', A.ing.length + ' categorías', 'var(--oro)']];
+    if (F.vend) TABS.splice(0, TABS.length, TABS[1]);
     $('tfTabs').innerHTML = TABS.map(t => `<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${F.tab === t[0]}" style="--c:${t[3]}">${t[1]}<small>${t[2]}</small></button>`).join('');
   }
   const listaTab = () => F.tab === 'amp' ? F.A.amp : F.tab === 'rep' ? F.A.rep : F.tab === 'stk' ? F.A.stk : F.A.ing;
@@ -171,7 +185,8 @@
       stk: 'Cuántas unidades hay de cada producto <b>en el punto de venta</b> (góndola y depósito). Al lado ves lo que había la vez anterior.',
       ing: 'Marcas foco que este cliente todavía no compra. Cada producto trae su código de barras y la cantidad sugerida para la góndola.'};
     const VACIO = {amp: '<b>Sin ampliación pendiente.</b> En las marcas que ya compra tiene todo el surtido.', rep: '<b>Todavía no compra marcas foco.</b> La reposición aparece cuando la marca ya está ingresada. Empezá por Ingreso.', stk: '<b>Todavía no compra marcas foco.</b> El stock se carga de los productos que el cliente ya compra.', ing: '<b>¡Excelente!</b> Ya compra todas las categorías foco.'};
-    $('tfCuerpo').innerHTML =
+    if (F.vend) INTRO.rep = 'Leé el <b>plan de acción</b> de tu supervisor. Después, en cada marca: <b>foto de la góndola</b> (la IA la revisa) y dos preguntas.';
+    $('tfCuerpo').innerHTML = (F.tab === 'rep' ? planHtml() : '') +
       (ro ? (r.fecha ? `<div class="tf-quien">
           <div><small>📤 La envió</small><b>${esc(String(r.quien).replace(/^Sup\.\s*/i, 'SPV '))}</b><em>${esc(r.fecha.split('-').reverse().join('/'))}${r.hora ? ' a las ' + esc(r.hora) : ''}</em></div>
           <div><small>👤 Cliente de la cartera</small><b>${esc(c.vc)} · ${esc(nom(c.vn).split(' ').slice(0, 2).join(' '))}</b><em>Vendedor de este cliente</em></div>
@@ -180,6 +195,25 @@
         : `<div class="tf-aviso">Todavía no hay ficha de este cliente en las últimas semanas.</div>`) : '') +
       (F.tab === 'ing' ? `<button type="button" class="tf-btn sec tf-xls" data-se>${XLS_SE}Descargar Surtido Eficiente (Excel)</button>` : '') +
       (xs.length ? `<p class="tf-intro">${INTRO[F.tab]}</p>` + xs.map(secHtml).join('') : `<div class="tf-aviso">${VACIO[F.tab]}</div>`);
+  }
+  // Caja del plan de acción, arriba de Reposición
+  const fechaL = (f, h) => (f ? f.split('-').reverse().slice(0, 2).join('/') : '') + (h ? ' ' + h : '');
+  function planHtml(){
+    const p = F.plan, r = F.r;
+    const ver = p ? `<p class="tf-plan-tx">${esc(p.texto)}</p><small class="tf-plan-de">${esc(p.quien || 'Supervisor')} · ${esc(fechaL(p.fecha, p.hora))}</small>` : '';
+    if (F.vend){
+      if (!p) return `<div class="tf-plan vacio"><b>📋 Plan de acción</b><p>Tu supervisor todavía no cargó un plan de acción para este cliente. Hacé la reposición igual.</p></div>`;
+      const ok = r.leido === p.fecha + p.hora;
+      return `<div class="tf-plan ${ok ? 'ok' : 'nuevo'}"><b>📋 Plan de acción de tu supervisor</b>${ver}
+        ${ok ? '<span class="tf-plan-ok">✓ Leído</span>' : '<button type="button" class="tf-btn" data-leido>Leí el plan de acción</button>'}</div>`;
+    }
+    const est = p ? (p.leido ? `<span class="tf-plan-ok">✓ El vendedor lo leyó el ${esc(fechaL(p.leido.fecha, p.leido.hora))}</span>` : '<span class="tf-plan-no">El vendedor todavía no lo leyó</span>') : '';
+    if (F.ro) return p ? `<div class="tf-plan"><b>📋 Plan de acción para el vendedor</b>${ver}${est}</div>` : '';
+    return `<div class="tf-plan sup"><b>📋 Plan de acción para el vendedor</b>
+      ${p ? `<details class="tf-plan-ant"><summary>Último plan enviado · ${esc(fechaL(p.fecha, p.hora))}</summary>${ver}</details>${est}` : ''}
+      <label for="tfPlan">${p ? 'Plan nuevo (si querés cambiarlo)' : 'Qué tiene que hacer el vendedor en este cliente'}</label>
+      <textarea id="tfPlan" data-plan rows="3" maxlength="600" placeholder="Ej.: Recuperar 2 caras de Urca en la góndola de limpieza y sacar el producto vencido de Menoyo.">${esc(r.plan || '')}</textarea>
+      <small class="tf-plan-de">Le llega al vendedor cuando envíes la ficha. Lo ve en Reposición, antes de sacar las fotos.</small></div>`;
   }
   // Surtido Eficiente de los clientes ponderados (PM 13.1 / 21.1, 13.2 y 13.5): archivo fijo de la carpeta "descargas"
   const XLS_SE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l4 5M12 13l-4 5"/></svg>';
@@ -197,12 +231,17 @@
   }
   function pintarPie(){
     if (F.ro || !$('tfPie')) return;
-    const n = cuenta(), A = F.A, falta = A.rep.length && !n.rep;
-    $('tfPie').innerHTML = `<div class="tf-pie-t"><b>${n.n} ${n.n === 1 ? 'respuesta' : 'respuestas'}</b>${falta ? 'Falta al menos una reposición con foto' : n.rep + ' ' + (n.rep === 1 ? 'reposición con foto' : 'reposiciones con foto')}</div><button type="button" class="tf-btn" id="tfEnviar" data-enviar ${n.n && !falta ? '' : 'disabled'}>Enviar ficha</button>`;
+    const n = cuenta(), A = F.A;
+    // el supervisor necesita una reposición con foto, salvo que el vendedor ya la haya hecho esta semana
+    const repVend = !F.vend && window.Fotos && window.Fotos.repVendDe && window.Fotos.repVendDe(F.c.vc, F.cl[6]);
+    const falta = A.rep.length && !n.rep && !repVend && !String(F.r.plan || '').trim();   // o solo el plan de acción
+    const sinLeer = F.vend && F.plan && F.r.leido !== F.plan.fecha + F.plan.hora;
+    if (F.vend){ $('tfPie').innerHTML = `<div class="tf-pie-t"><b>${n.rep} ${n.rep === 1 ? 'marca' : 'marcas'} con foto</b>${sinLeer ? 'Primero leé el plan de acción' : n.rep ? 'Listo para enviar' : 'Falta al menos una reposición con foto'}</div><button type="button" class="tf-btn" id="tfEnviar" data-enviar ${n.rep && !sinLeer ? '' : 'disabled'}>Enviar reposición</button>`; return; }
+    $('tfPie').innerHTML = `<div class="tf-pie-t"><b>${n.n} ${n.n === 1 ? 'respuesta' : 'respuestas'}</b>${falta ? 'Falta al menos una reposición con foto (o escribí el plan de acción)' : n.rep ? n.rep + ' ' + (n.rep === 1 ? 'reposición con foto' : 'reposiciones con foto') : repVend ? 'La reposición la hizo el vendedor' : 'Plan de acción para el vendedor'}</div><button type="button" class="tf-btn" id="tfEnviar" data-enviar ${n.n && !falta ? '' : 'disabled'}>Enviar ficha</button>`;
   }
   function cuenta(){
     const r = F.r, stk = Object.values(r.stk || {}).filter(v => v !== '' && v != null).length;
-    const n = Object.values(r.amp).filter(x => x.v).length + Object.values(r.ing).filter(x => x.v).length + Object.values(r.rep).filter(x => x.ok).length + stk;
+    const n = Object.values(r.amp).filter(x => x.v).length + Object.values(r.ing).filter(x => x.v).length + Object.values(r.rep).filter(x => x.ok).length + stk + (String(r.plan || '').trim() ? 1 : 0);
     return {n, rep: Object.values(r.rep).filter(x => x.ok).length, stk};
   }
   // Stock que había antes de este producto en este cliente (última ficha enviada antes de hoy)
@@ -269,25 +308,26 @@
     return mejor;
   }
   const urlFoto = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w900`;
-  const VEREDICTO = {mejoro: ['▲', 'Mejoró la góndola', 'bien'], igual: ['=', 'Se mantiene igual', 'igual'], empeoro: ['▼', 'Empeoró la góndola', 'mal'], no_comparable: ['?', 'No se puede comparar', 'ojo']};
+  const VEREDICTO = {mejoro: ['▲', 'Mejoró la góndola', 'bien'], igual: ['=', 'Se mantiene igual', 'igual'], empeoro: ['▼', 'Empeoró la góndola', 'mal'], cumple: ['✓', 'Cumple el criterio', 'bien'], parcial: ['≈', 'Cumple en parte', 'ojo'], no_cumple: ['✕', 'No cumple el criterio', 'mal'], no_comparable: ['?', 'No se puede comparar', 'ojo']};
   function iaHtml(q, id){
     const ia = q.ia; if (!ia) return '';
-    if (ia.cargando) return `<div class="tf-ia carga"><span class="tf-ia-spin"></span><div><b>Analizando con IA…</b><small>Compara la foto de hoy con la de la semana pasada (unos segundos)</small></div></div>`;
+    if (ia.cargando) return `<div class="tf-ia carga"><span class="tf-ia-spin"></span><div><b>Analizando con IA…</b><small>${ia.solo ? 'Revisa la foto contra el criterio de exhibición' : 'Compara la foto de hoy con la de la semana pasada'} (unos segundos)</small></div></div>`;
     if (ia.error) return `<div class="tf-ia err"><div><b>No se pudo analizar</b><small>${esc(ia.error)}</small></div><button type="button" data-ia="${id}">Reintentar</button></div>`;
     const v = VEREDICTO[ia.veredicto] || VEREDICTO.no_comparable, IC = {bien: '🟢', mal: '🔴', ojo: '🟡'};
     const caras = ia.caras_antes != null && ia.caras_ahora != null ? `<li><span>${ia.caras_ahora > ia.caras_antes ? '🟢' : ia.caras_ahora < ia.caras_antes ? '🔴' : '⚪'}</span>Caras: <b>${ia.caras_antes} → ${ia.caras_ahora}</b>${ia.caras_ahora !== ia.caras_antes ? ` (${ia.caras_ahora > ia.caras_antes ? '+' : ''}${ia.caras_ahora - ia.caras_antes})` : ''}</li>` : '';
     return `<div class="tf-ia ${v[2]}"><div class="tf-ia-t"><b>${v[0]} ${esc(ia.titulo || v[1])}</b><span>✨ Análisis IA</span></div>
       <ul>${caras}${(ia.puntos || []).slice(0, 4).map(p => `<li><span>${IC[p.tipo] || '•'}</span>${esc(p.texto)}</li>`).join('')}</ul>
       ${ia.sugerencia ? `<div class="tf-ia-sug">💡 ${esc(ia.sugerencia)}</div>` : ''}
-      <div class="tf-ia-nota">Lo calcula la IA comparando las dos fotos. Revisalo antes de enviar.</div></div>`;
+      <div class="tf-ia-nota">${ia.solo ? 'La IA revisó la foto contra el criterio de exhibición.' : 'Lo calcula la IA comparando las dos fotos.'} Revisalo antes de enviar.</div></div>`;
   }
-  const iaGuardable = ia => ia && !ia.cargando && !ia.error ? JSON.stringify({v: ia.veredicto, t: ia.titulo || '', a: ia.caras_antes, n: ia.caras_ahora, p: (ia.puntos || []).slice(0, 4).map(x => [x.tipo, x.texto]), s: ia.sugerencia || ''}) : '';
+  const iaGuardable = ia => ia && !ia.cargando && !ia.error ? JSON.stringify({u: ia.solo ? 1 : undefined, v: ia.veredicto, t: ia.titulo || '', a: ia.caras_antes, n: ia.caras_ahora, p: (ia.puntos || []).slice(0, 4).map(x => [x.tipo, x.texto]), s: ia.sugerencia || ''}) : '';
   async function analizar_ia(f, id){
     const q = f.r.rep[id], pv = previa(f.cl, CAT[id]), Fo = window.Fotos;
-    if (!q || !q.foto || !q.foto.blob || !pv || !Fo || !Fo.compararIA) return;
+    if (!q || !q.foto || !q.foto.blob || !Fo || !Fo.compararIA) return;
     if (!(await Fo.iaDisponible())) return;
-    q.ia = {cargando: true}; if (F === f) pintarSec(id);
-    try { q.ia = await Fo.compararIA(pv.id, q.foto, {marca: CAT[id].m, categoria: CAT[id].n, criterio: [CAT[id].ubic, CAT[id].part, CAT[id].crit].filter(Boolean).join(' · ')}); }
+    const solo = !pv;   // sin foto anterior: la IA revisa la foto sola contra el criterio
+    q.ia = {cargando: true, solo}; if (F === f) pintarSec(id);
+    try { q.ia = Object.assign(await Fo.compararIA(pv ? pv.id : '', q.foto, {solo, marca: CAT[id].m, categoria: CAT[id].n, criterio: [CAT[id].ubic, CAT[id].part, CAT[id].crit].filter(Boolean).join(' · ')}), {solo}); }
     catch (e){ q.ia = {error: e.message}; }
     guardar(f.cl[6], f.r); if (F === f) pintarSec(id);
   }
@@ -299,7 +339,7 @@
       ${cabCat(x, `<small>${ok ? (q.ubic === 'si' && q.part === 'si' ? 'Bien ubicada y con su espacio' : `Falta corregir${q.faltan ? ' · faltan ' + q.faltan + ' caras' : ''}`) : esc(x.cat.ubic || '')}</small>`, ok ? '✓ Listo' : q.foto ? 'Con foto' : 'Sin foto', ok)}
       ${ab ? `<div class="tf-cat-b">
         <div class="tf-paso ${q.foto ? 'ok' : ''}"><i>${q.foto ? '✓' : '1'}</i>Foto de la góndola (obligatoria)</div>
-        ${(() => { const pv = previa(F.cl, x.cat); if (!pv) return ''; return q.foto
+        ${(() => { const pv = previa(F.cl, x.cat); if (!pv) return q.foto ? iaHtml(q, id) : ''; return q.foto
           ? `<div class="tf-ab"><div><img src="${urlFoto(pv.id)}" alt="Semana pasada" loading="lazy"><span>Antes · ${esc(fechaC(pv.fecha))}</span></div><div><img src="${esc(q.foto.url || q.foto)}" alt="Hoy"><span class="n">Ahora · hoy</span></div></div>${iaHtml(q, id)}`
           : `<div class="tf-prev"><img src="${urlFoto(pv.id)}" alt="Foto de la semana pasada" loading="lazy"><span>Semana pasada · ${esc(fechaC(pv.fecha))}${pv.tenemos !== '' && pv.tenemos != null ? ' · ' + esc(pv.tenemos) + ' caras' : ''}</span></div>${ro ? '' : '<p class="tf-tip">📍 Sacá la foto <b>desde el mismo lugar</b> que la semana pasada, así la IA puede comparar.</p>'}`; })()}
         ${q.foto ? `<div class="tf-fotook${previa(F.cl, x.cat) ? ' chica' : ''}">${previa(F.cl, x.cat) ? '' : `<img src="${esc(q.foto.url || q.foto)}" alt="Foto de la góndola">`}${ro ? '' : `<button type="button" data-foto="${id}">Sacar otra</button>`}</div>` : ro ? '<p class="tf-intro">Sin foto.</p>' : `<button type="button" class="tf-btnfoto" data-foto="${id}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Sacar foto</button>`}
@@ -330,6 +370,7 @@
       }
       if (t.hasAttribute('data-enviar')) return confirmarEnvio();
       if (F.ro) return;
+      if (t.hasAttribute('data-leido')){ r.leido = F.plan.fecha + F.plan.hora; guardar(cod, r); pintarCuerpo(); pintarPie(); toast('Plan de acción leído'); return; }
       if (t.dataset.k){
         const [k, id] = t.dataset.k.split(':'), v = t.dataset.v;
         if (k === 'amp' || k === 'ing'){ const o = r[k][id] || (r[k][id] = {}); o.v = o.v === v ? '' : v; }
@@ -361,6 +402,7 @@
     capa.addEventListener('input', e => {
       if (!F || F.ro) return;
       const i = e.target, r = F.r, cod = F.cl[6];
+      if (i.dataset.plan !== undefined){ r.plan = i.value; guardar(cod, r); pintarPie(); return; }
       if (i.dataset.com){ const [k, id] = i.dataset.com.split(':'); (r[k][id] || (r[k][id] = {})).com = i.value; guardar(cod, r); }
       if (i.dataset.stock){
         const s = i.dataset.stock, v = String(i.value).trim(); if (v === '') delete r.stk[s]; else r.stk[s] = String(Math.max(0, Math.round(+v) || 0)); guardar(cod, r);
@@ -376,11 +418,19 @@
     const r = F.r, amp = Object.values(r.amp).filter(x => x.v), ing = Object.values(r.ing).filter(x => x.v), rep = Object.values(r.rep).filter(x => x.ok);
     const caras = rep.reduce((t, x) => t + (+x.faltan || 0), 0);
     const v = document.createElement('div'); v.className = 'tf-velo';
+    if (F.vend){
+      v.innerHTML = `<div class="tf-dlg" role="dialog" aria-modal="true" aria-labelledby="tfDT"><h3 id="tfDT">¿Enviar la reposición?</h3>
+      <ul><li><b>Reposición:</b> ${rep.length} ${rep.length === 1 ? 'marca con foto' : 'marcas con foto'}${caras ? ' · faltan ' + caras + ' caras' : ''}</li>
+      <li><b>Plan de acción:</b> ${F.plan ? 'leído' : 'tu supervisor no cargó uno'}</li></ul>
+      <p class="tf-intro">Le llega a tu supervisor y a jefatura.</p>
+      <div class="tf-dos"><button type="button" class="tf-btn sec" id="tfNo">Revisar</button><button type="button" class="tf-btn" id="tfSi">Sí, enviar</button></div></div>`;
+    } else
     v.innerHTML = `<div class="tf-dlg" role="dialog" aria-modal="true" aria-labelledby="tfDT"><h3 id="tfDT">¿Enviar la ficha?</h3>
       <ul><li><b>Ampliación:</b> ${amp.filter(x => x.v === 'si').length} ofrecidos · ${amp.filter(x => x.v === 'no').length} no ofrecidos</li>
       <li><b>Ingreso:</b> ${ing.filter(x => x.v === 'si').length} aceptados · ${ing.filter(x => x.v === 'no').length} no aceptados</li>
       <li><b>Reposición:</b> ${rep.length} ${rep.length === 1 ? 'marca controlada' : 'marcas controladas'}${caras ? ' · faltan ' + caras + ' caras' : ''}</li>
-      <li><b>Stock en el PDV:</b> ${Object.values(r.stk || {}).filter(v => v !== '').length} productos cargados</li></ul>
+      <li><b>Stock en el PDV:</b> ${Object.values(r.stk || {}).filter(v => v !== '').length} productos cargados</li>
+      ${String(r.plan || '').trim() ? '<li><b>Plan de acción:</b> nuevo, le llega al vendedor</li>' : ''}</ul>
       <div class="tf-dos"><button type="button" class="tf-btn sec" id="tfNo">Revisar</button><button type="button" class="tf-btn" id="tfSi">Sí, enviar</button></div></div>`;
     document.body.appendChild(v);
     v.querySelector('#tfNo').onclick = () => v.remove();
@@ -392,9 +442,13 @@
     const meta = {sup: c.sup, vendedor: c.vc, nomVendedor: nom(c.vn).split(' ').slice(0, 2).join(' '), cargadoPor: quienCarga(), cliente: nomCli(cl), codigo: cl[6], pm: cl[8]};
     const fila = (accion, cat, extra) => Object.assign({accion, marca: cat.m, categoria: cat.n}, extra);
     const filas = [];
+    if (f.vend){ if (f.plan && r.leido === f.plan.fecha + f.plan.hora) filas.push({accion: 'Plan leído', marca: '', categoria: '', producto: 'Plan del ' + fechaL(f.plan.fecha, f.plan.hora), resp: 'Leído por el vendedor', com: ''}); }
+    else {
+    if (String(r.plan || '').trim()) filas.push({accion: 'Plan de acción', marca: '', categoria: '', producto: 'Plan de acción', resp: 'Para el vendedor', com: String(r.plan).trim()});
     f.A.amp.forEach(x => x.falta.forEach(s => { const a = r.amp[s]; if (a && a.v) filas.push(fila('Ampliación', x.cat, {producto: MF.sku[s].d, art: s, resp: a.v === 'si' ? 'Se ofreció' : 'No se ofreció', com: a.com || ''})); }));
     f.A.ing.forEach(x => x.skus.forEach(s => { const a = r.ing[s]; if (a && a.v) filas.push(fila('Ingreso', x.cat, {producto: MF.sku[s].d, art: s, resp: a.v === 'si' ? 'Aceptó' : 'No aceptó', com: a.com || ''})); }));
     f.A.stk.forEach(x => x.skus.forEach(s => { const v = (r.stk || {})[s]; if (v !== undefined && v !== '') filas.push(fila('Stock', x.cat, {producto: MF.sku[s].d, art: s, resp: '', stock: +v})); }));
+    }
     const reps = f.A.rep.filter(x => (r.rep[x.cat.id] || {}).ok);
     try {
       for (let i = 0; i < reps.length; i++){
@@ -409,10 +463,10 @@
       try { localStorage.removeItem(KB(cl[6])); } catch(e){}
       if (window.Retomar) window.Retomar.borrarFotos('ficha|' + cl[6] + '|');
       delete fotosMem[cl[6]];
-      toast(jr && jr.pendiente ? 'Sin señal: la ficha quedó guardada y se envía sola cuando vuelva la señal.' : 'Ficha enviada. Jefatura ya la puede ver.');
+      toast(jr && jr.pendiente ? 'Sin señal: la ficha quedó guardada y se envía sola cuando vuelva la señal.' : (f.vend ? 'Reposición enviada a tu supervisor.' : 'Ficha enviada. Jefatura ya la puede ver.'));
       if (F === f) cerrar();
     } catch(e){
-      if (btn){ btn.disabled = false; btn.textContent = 'Enviar ficha'; }
+      if (btn){ btn.disabled = false; btn.textContent = f.vend ? 'Enviar reposición' : 'Enviar ficha'; }
       toast('No se pudo enviar. Revisá la señal y probá de nuevo; lo cargado no se pierde.');
     }
   }
@@ -458,7 +512,7 @@
 
   // volver a la ficha después de una recarga (cámara)
   function retomar(o){
-    const R = R_(); if (!R.carteras || R.modo !== 'supervisor') return false;
+    const R = R_(); if (!R.carteras || (R.modo !== 'supervisor' && R.modo !== 'vendedor')) return false;
     const c = R.carteras.find(x => x.vc === o.vc), cl = c && c.cl.find(x => x[6] === o.cod);
     if (!cl) return false;
     abrir(c, cl);
@@ -467,5 +521,5 @@
     setTimeout(() => { const e = F && F.abierto && $('tfCapa').querySelector(`[data-abrir="${F.abierto}"]`); if (e) e.scrollIntoView({block: 'start'}); }, 400);
     return true;
   }
-  window.TopFoco = {resumen, abrir, analisis, analizar, retomar};
+  window.TopFoco = {resumen, abrir, analisis, analizar, retomar, planDe};
 })();
