@@ -49,7 +49,7 @@
     const carts = ui.sup === 'TODOS' ? [] : (r.carteras || []).filter(c => c.sup === ui.sup && /^TR/.test(c.vc) && !/VACANTE/i.test(c.vn));
     if (ui.vc !== 'TODAS' && !carts.some(c => c.vc === ui.vc)) ui.vc = 'TODAS';
     box.innerHTML = `<section class="ct-card ex" id="ctExportar">
-      <div class="ex-cab"><span class="ct-ic top">📤</span><div><h3>${esSup() ? 'Exportar mi equipo' : 'Exportar por supervisor'}</h3><p>Fotos en PowerPoint y visitas en Excel</p></div></div>
+      <div class="ex-cab"><span class="ct-ic top">📤</span><div><h3>${esSup() ? 'Exportar mi equipo' : 'Exportar por supervisor'}</h3><p>Fotos y stock en PowerPoint · visitas en Excel</p></div></div>
       ${esSup() ? '' : `<div class="ex-lbl">Supervisor</div>
       <div class="ex-chips" data-g="sup">${[['TODOS', 'Todos']].concat(sups.map(s => [s.k, nom2(nombreSup(s.k)) || s.p])).map(([k, t]) => `<button type="button" data-v="${esc(k)}" class="${ui.sup === k ? 'on' : ''}">${esc(t)}${k !== 'TODOS' ? `<small>${esc((r.supLabel || {})[k] || k)}</small>` : ''}</button>`).join('')}</div>`}
       ${carts.length ? `<div class="ex-lbl">Cartera</div>
@@ -58,7 +58,7 @@
       <div class="ex-chips per" data-g="per">${['sem', 'semp', 'mes', 'mesp'].map(k => `<button type="button" data-v="${k}" class="${ui.per === k ? 'on' : ''}">${esc(periodo(k).t)}</button>`).join('')}</div>
       <p class="ex-rango">Del ${esc(rangoTxt(periodo(ui.per)))}</p>
       <div class="ex-bts">
-        <button type="button" class="ex-bt ppt" data-ex="ppt"><span>📊</span><b>Fotos en PowerPoint</b><small>Una diapositiva por foto</small></button>
+        <button type="button" class="ex-bt ppt" data-ex="ppt"><span>📊</span><b>Fotos y stock en PowerPoint</b><small>Fotos del PDV y stock de cada cliente</small></button>
         <button type="button" class="ex-bt xls" data-ex="xls"><span>📗</span><b>Visitas en Excel</b><small>Resumen y detalle por cliente</small></button>
       </div>
       <p class="ex-nota">${ui.sup === 'TODOS' ? 'Con "Todos" sale un solo archivo, separado por supervisor.' : ui.vc !== 'TODAS' ? 'Sale un archivo solo con esta cartera.' : esSup() ? 'Sale un archivo con todas las carteras de tu equipo.' : 'Sale un archivo solo con el equipo de este supervisor.'}</p>
@@ -112,6 +112,37 @@
         com: r.Comentario, extra: [r['Empresa/Marca'] + (r.Producto ? ' · ' + r.Producto : ''), r['Precio Gs.'] ? 'Precio visto: Gs. ' + (+r['Precio Gs.']).toLocaleString('es-PY') : ''].filter(Boolean), color: 'D6336C'});
     });
     return out.sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h));
+  }
+  // Stock en el PDV cargado en las fichas TOP: una entrada por cliente y día, con lo que había la vez anterior
+  function stockDe(supK, P){
+    const Fo = F(); if (!Fo || !Fo.gestion) return [];
+    const todas = Fo.gestion().filter(r => r['Acción'] === 'Stock' && r['Stock PDV'] !== '' && r['Stock PDV'] != null && r['Stock PDV'] !== 'undefined');
+    const visitas = new Map();
+    todas.filter(r => r.Fecha >= P.d && r.Fecha <= P.h && r.Supervisor === supK && (ui.vc === 'TODAS' || r.Vendedor === ui.vc)).forEach(r => {
+      const k = r['Código'] + '|' + r.Fecha;
+      if (!visitas.has(k)) visitas.set(k, {cod: r['Código'], cli: cliNom(r.Cliente), f: r.Fecha, h: r.Hora, vc: r.Vendedor, vn: r['Nombre vendedor'], de: quien(r), filas: new Map()});
+      visitas.get(k).filas.set(String(r['Cód. artículo']), r);
+    });
+    return [...visitas.values()].map(v => Object.assign(v, {filas: [...v.filas.values()].map(r => {
+      let ant = null; todas.forEach(x => { if (x['Código'] === v.cod && String(x['Cód. artículo']) === String(r['Cód. artículo']) && x.Fecha < v.f && (!ant || x.Fecha > ant.Fecha)) ant = x; });
+      return {prod: r.Producto || r['Cód. artículo'], marca: r.Marca + ' · ' + r['Categoría'], v: +r['Stock PDV'], ant: ant ? +ant['Stock PDV'] : null, fAnt: ant ? ant.Fecha : ''};
+    }).sort((a, b) => a.marca.localeCompare(b.marca) || a.prod.localeCompare(b.prod))})).sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h));
+  }
+  function diapoStock(pres, x, r, g){
+    const NAV = '0C1A2E', POR = 13;
+    for (let i = 0; i < x.filas.length; i += POR){
+      const s = pres.addSlide(); s.background = {color: 'FFFFFF'};
+      s.addShape(pres.shapes.RECTANGLE, {x: 0, y: 0, w: 13.33, h: 1.05, fill: {color: '5B3FC4'}, line: {color: '5B3FC4'}});
+      s.addText('Stock en el PDV — ' + x.cli, {x: 0.4, y: 0.12, w: 12.5, h: 0.5, fontFace: 'Arial', fontSize: 22, bold: true, color: 'FFFFFF', fit: 'shrink'});
+      s.addText(`${x.vc} ${nom2(x.vn)} · ${corto(x.f)}${x.h ? ' · ' + x.h : ''} · cargó ${x.de}${x.filas.length > POR ? ' · ' + (i / POR + 1) + ' de ' + Math.ceil(x.filas.length / POR) : ''}`, {x: 0.4, y: 0.6, w: 12.5, h: 0.35, fontFace: 'Arial', fontSize: 13, color: 'DCD3FF', fit: 'shrink'});
+      const H = ['Marca · categoría', 'Producto', 'Stock hoy', 'Antes', 'Variación'].map(t => ({text: t, options: {bold: true, color: 'FFFFFF', fill: {color: NAV}}}));
+      const filas = x.filas.slice(i, i + POR).map(f => {
+        const d = f.ant == null ? null : f.v - f.ant, col = d == null ? '5B6B85' : d > 0 ? '0E8A5F' : d < 0 ? 'C92A2A' : '5B6B85';
+        return [f.marca, f.prod, {text: String(f.v), options: {bold: true, align: 'center'}}, {text: f.ant == null ? '—' : f.ant + ' (' + corto(f.fAnt) + ')', options: {align: 'center', color: '5B6B85'}}, {text: d == null ? 'primera vez' : d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '= igual', options: {bold: true, color: col, align: 'center'}}];
+      });
+      s.addTable([H].concat(filas), {x: 0.4, y: 1.3, w: 12.5, fontFace: 'Arial', fontSize: 12, color: '1C2A44', border: {type: 'solid', color: 'DDE3EC', pt: 1}, colW: [3.0, 5.1, 1.3, 1.7, 1.4], rowH: 0.36});
+      s.addText((r.supLabel || {})[g.k] || g.k, {x: 0.4, y: 7.0, w: 12.5, h: 0.3, fontFace: 'Arial', fontSize: 10, color: '8090AA', align: 'right'});
+    }
   }
   // Las fotos se piden al script de Google de a 6 (vienen como texto base64)
   let scriptViejo = false;
@@ -181,9 +212,9 @@
   }
   async function ppt(){
     const P = periodo(ui.per), ks = supsDe(ui.sup);
-    const grupos = ks.map(k => ({k, fotos: fotosDe(k, P)})).filter(g => g.fotos.length);
-    const total = grupos.reduce((t, g) => t + g.fotos.length, 0);
-    if (!total) return progreso(null, 'No hay fotos ' + (ui.vc !== 'TODAS' ? 'de la cartera ' + ui.vc : ui.sup === 'TODOS' ? 'de ningún supervisor' : 'de ' + (nom2(nombreSup(ui.sup)) || ui.sup)) + ' en ' + P.t.toLowerCase() + '.');
+    const grupos = ks.map(k => ({k, fotos: fotosDe(k, P), stock: stockDe(k, P)})).filter(g => g.fotos.length || g.stock.length);
+    const total = grupos.reduce((t, g) => t + g.fotos.length, 0), totStock = grupos.reduce((t, g) => t + g.stock.length, 0);
+    if (!total && !totStock) return progreso(null, 'No hay fotos ' + (ui.vc !== 'TODAS' ? 'de la cartera ' + ui.vc : ui.sup === 'TODOS' ? 'de ningún supervisor' : 'de ' + (nom2(nombreSup(ui.sup)) || ui.sup)) + ' en ' + P.t.toLowerCase() + '.');
     progreso(0.02, 'Preparando el PowerPoint…');
     await cargarScript('app/pptxgen.bundle.js?v=3.12.0', () => !!window.PptxGenJS).catch(() => cargarScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', () => !!window.PptxGenJS));
     progreso(0.05, `Trayendo ${total} fotos…`);
@@ -201,7 +232,7 @@
     s.addText(titulo, {x: 0.6, y: 2.75, w: 12, h: 1.1, fontFace: 'Arial', fontSize: 44, bold: true, color: 'FFFFFF'});
     s.addText(`${cv ? 'Cartera ' + cv.vc + ' · ' : ''}${ui.sup === 'TODOS' ? grupos.length + ' supervisores' : (r.supLabel || {})[ui.sup] || ui.sup} · ${P.t} (${rangoTxt(P)})`, {x: 0.6, y: 3.9, w: 12, h: 0.5, fontFace: 'Arial', fontSize: 18, color: 'C9D3E3'});
     const cuenta = t => grupos.reduce((n, g) => n + g.fotos.filter(x => x.tipo.indexOf(t) === 0).length, 0);
-    [['Fichas TOP', cuenta('Ficha')], ['Fotos', cuenta('Foto')], ['Competencia', cuenta('Competencia')]].forEach(([t, n], i) => {
+    [['Fichas TOP', cuenta('Ficha')], ['Fotos', cuenta('Foto')], ['Competencia', cuenta('Competencia')], ['Stock en PDV', totStock]].forEach(([t, n], i) => {
       s.addShape(pres.shapes.ROUNDED_RECTANGLE, {x: 0.6 + i * 2.6, y: 5.0, w: 2.3, h: 1.3, fill: {color: '16294A'}, line: {color: '2A3F66'}, rectRadius: 0.12});
       s.addText([{text: String(n), options: {fontSize: 32, bold: true, color: 'FFFFFF', breakLine: true}}, {text: t, options: {fontSize: 13, color: 'C9D3E3'}}], {x: 0.6 + i * 2.6, y: 5.0, w: 2.3, h: 1.3, align: 'center', valign: 'middle', fontFace: 'Arial'});
     });
@@ -213,7 +244,7 @@
         s = pres.addSlide(); s.background = {color: NAV};
         s.addText((r.supLabel || {})[g.k] || g.k, {x: 0.8, y: 2.6, w: 11.5, h: 0.5, fontFace: 'Arial', fontSize: 18, bold: true, color: ORO});
         s.addText(nom(nombreSup(g.k)) || g.k, {x: 0.8, y: 3.1, w: 11.5, h: 1, fontFace: 'Arial', fontSize: 40, bold: true, color: 'FFFFFF'});
-        s.addText(g.fotos.length + (g.fotos.length === 1 ? ' foto' : ' fotos'), {x: 0.8, y: 4.1, w: 11.5, h: 0.5, fontFace: 'Arial', fontSize: 18, color: 'C9D3E3'});
+        s.addText(g.fotos.length + (g.fotos.length === 1 ? ' foto' : ' fotos') + (g.stock.length ? ' · stock de ' + g.stock.length + (g.stock.length === 1 ? ' cliente' : ' clientes') : ''), {x: 0.8, y: 4.1, w: 11.5, h: 0.5, fontFace: 'Arial', fontSize: 18, color: 'C9D3E3'});
       }
       for (const x of g.fotos){
         num++;
@@ -243,6 +274,7 @@
         }
         s.addText(`${(r.supLabel || {})[g.k] || g.k} · ${num} de ${total}`, {x: PX, y: 6.9, w: PW, h: 0.3, fontFace: 'Arial', fontSize: 10, color: '8090AA', align: 'right'});
       }
+      g.stock.forEach(x => diapoStock(pres, x, r, g));
     }
     // resumen por vendedor
     s = pres.addSlide(); s.background = {color: 'FFFFFF'};
