@@ -176,7 +176,18 @@
         </div>
         ${r.coms.length ? `<div class="tf-coms"><b>💬 Comentarios del supervisor (${r.coms.length})</b>${r.coms.map(y => `<div><small>${esc(y.acc)} · ${esc(y.prod)} · ${esc(y.resp)}</small><p>“${esc(y.com)}”</p></div>`).join('')}</div>` : '<div class="tf-aviso">El supervisor no dejó comentarios en esta ficha.</div>'}`
         : `<div class="tf-aviso">Todavía no hay ficha de este cliente en las últimas semanas.</div>`) : '') +
+      (F.tab === 'ing' ? `<button type="button" class="tf-btn sec tf-xls" data-se>${XLS_SE}Descargar Surtido Eficiente (Excel)</button>` : '') +
       (xs.length ? `<p class="tf-intro">${INTRO[F.tab]}</p>` + xs.map(secHtml).join('') : `<div class="tf-aviso">${VACIO[F.tab]}</div>`);
+  }
+  // Surtido Eficiente de los clientes ponderados (PM 13.1 / 21.1, 13.2 y 13.5): archivo fijo de la carpeta "descargas"
+  const XLS_SE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l4 5M12 13l-4 5"/></svg>';
+  async function bajarSE(){
+    const nombre = 'SURTIDO_EFICIENTE_TR1.xlsx';
+    try {
+      const r = await fetch('descargas/' + nombre + '?v=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('no está');
+      const u = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Excel descargado');
+    } catch (e){ toast('Todavía no está subido el Surtido Eficiente en la carpeta descargas'); }
   }
   function pintarSec(id){
     const x = listaTab().find(y => y.cat.id === id), el = $('tfCuerpo').querySelector(`[data-sec="${id}"]`);
@@ -287,6 +298,7 @@
       const t = e.target.closest('button'); if (!t || t.disabled) return;
       const r = F.r, cod = F.cl[6], sec = t.closest('[data-sec]'), sid = sec && sec.dataset.sec;
       if (t.hasAttribute('data-cerrar')) return cerrar();
+      if (t.dataset.se !== undefined) return bajarSE();
       if (t.dataset.tab){ F.tab = t.dataset.tab; F.abierto = ''; pintarTabs(); pintarCuerpo(); hoja().scrollTop = 0; return; }
       if (t.dataset.abrir){
         const antes = F.abierto; F.abierto = antes === t.dataset.abrir ? '' : t.dataset.abrir;
