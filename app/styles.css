@@ -3040,3 +3040,34 @@ html.liviano .mes-t .mes-ic, html.liviano .toptag, html.liviano .day-chip.today.
 .po-opc.plegada{display:none;}
 .po-opc.abre > *{animation:fadeUp .35s cubic-bezier(.2,.8,.2,1) both;}
 .po-opc.abre > :nth-child(2){animation-delay:.05s} .po-opc.abre > :nth-child(3){animation-delay:.1s} .po-opc.abre > :nth-child(4){animation-delay:.15s}
+
+/* ---------- Analista: menú y cambios de precios ---------- */
+.an-op{position:relative; display:flex; align-items:center; gap:12px; width:100%; margin-bottom:10px; padding:14px; border-radius:16px; border:1px solid var(--linea); background:#fff; font:inherit; text-align:left; color:var(--txt); box-shadow:0 6px 18px -12px rgba(12,26,46,.4);}
+.an-ic{flex:none; width:46px; height:46px; border-radius:14px; display:grid; place-items:center; font-size:1.35rem;}
+.an-ic.pr{background:linear-gradient(135deg,#E3F6EE,#C8EEDD);} .an-ic.ia{background:linear-gradient(135deg,#EEF2FF,#DCD6FF);}
+.an-tx{flex:1; min-width:0;} .an-tx b{display:block; font-family:var(--f-tit); font-size:1rem;} .an-tx small{display:block; font-size:.76rem; color:var(--txt-2); line-height:1.35; margin-top:2px;}
+.an-fl{font-size:1.5rem; color:var(--txt-3);}
+.an-nuevo{position:absolute; top:-8px; right:12px; font-size:.62rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:99px; background:#E03131; color:#fff; box-shadow:0 4px 10px -4px rgba(224,49,49,.8);}
+.an-volver{border:0; background:none; padding:0 0 10px; font:inherit; font-weight:700; font-size:.86rem; color:var(--acento);}
+.an-lp{background:#fff; border:1px solid var(--linea); border-radius:16px; padding:14px; margin-bottom:12px;}
+.an-lpcab{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:10px;} .an-lpcab b{font-family:var(--f-tit); font-size:1.1rem;} .an-lpcab small{font-size:.74rem; color:var(--txt-3);}
+.an-kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+.an-kpis div{border-radius:12px; padding:9px 4px; text-align:center;} .an-kpis b{display:block; font-family:var(--f-tit); font-size:1.3rem; line-height:1.1;} .an-kpis small{font-size:.64rem; font-weight:700;}
+.an-kpis .su{background:#FDECEC; color:#C92A2A;} .an-kpis .ba{background:#E3F6EE; color:#0B8A5F;} .an-kpis .nu{background:#EDF1FF; color:#1E44D6;} .an-kpis .qu{background:#F1F3F6; color:#55657D;}
+.an-ig{margin:8px 0 4px; font-size:.74rem; color:var(--txt-3); text-align:center;}
+.an-nada{margin:0; font-size:.84rem; color:var(--txt-2);}
+.an-grupo{margin-top:8px;}
+.an-gcab{display:flex; align-items:center; gap:8px; width:100%; padding:10px 12px; border-radius:12px; border:0; font:inherit; font-size:.86rem; font-weight:700; text-align:left; background:var(--fondo, #F4F6FA); color:var(--txt);}
+.an-gcab span{flex:1;} .an-gcab b{font-family:var(--f-tit);} .an-gcab i{font-style:normal; color:var(--txt-3);}
+.an-gcab.su{border-left:4px solid #E03131;} .an-gcab.ba{border-left:4px solid #0EA371;} .an-gcab.nu{border-left:4px solid #2E5BFF;} .an-gcab.qu, .an-gcab.ig{border-left:4px solid #8D9AAE;}
+.an-lista{list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:6px;}
+.an-lista li{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px; border:1px solid var(--linea);}
+.an-lista li > div:first-child{flex:1; min-width:0;} .an-lista li b{font-size:.8rem; line-height:1.25;} .an-lista li small{display:block; font-size:.68rem; color:var(--txt-3);}
+.an-pr{flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-size:.78rem; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.an-pr s{color:var(--txt-3);}
+.an-t{font-style:normal; font-size:.66rem; font-weight:800; padding:2px 7px; border-radius:6px;}
+.an-t.su{background:#FDECEC; color:#C92A2A;} .an-t.ba{background:#E3F6EE; color:#0B8A5F;} .an-t.nu{background:#EDF1FF; color:#1E44D6;} .an-t.qu, .an-t.ig{background:#F1F3F6; color:#55657D;}
+.an-arch{margin:10px 0 0; font-size:.68rem; color:var(--txt-3); line-height:1.4; word-break:break-all;}
+.an-xls{background:linear-gradient(120deg,#0EA371,#0B8A5F) !important;}
+
+.tf-xls{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin:0 0 12px; color:#0B7A43; border-color:#9FD9B8 !important; background:#EEFAF3 !important;}
