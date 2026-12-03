@@ -73,6 +73,7 @@
     box.querySelector('.la-cuerpo').innerHTML = `
       <p class="la-intro">Elegí qué querés revisar.</p>
       <button type="button" class="an-op" data-ir="precios">${nuevo ? '<span class="an-nuevo">Nuevo</span>' : ''}<span class="an-ic pr">💲</span><span class="an-tx"><b>Cambios de precios</b><small>${sub}</small></span><span class="an-fl">›</span></button>
+      ${window.Bajas ? `<button type="button" class="an-op" data-ir="bajas"><span class="an-ic bj">🚫</span><span class="an-tx"><b>Clientes cerrados / bajas</b><small>Los que marcan los vendedores y aprueban los supervisores · Excel</small></span><span class="an-fl">›</span></button>` : ''}
       <button type="button" class="an-op" data-ir="lab"><span class="an-ic ia">✨</span><span class="an-tx"><b>Laboratorio de IA</b><small>Comparar dos fotos, antes y ahora</small></span><span class="an-fl">›</span></button>`;
   }
   const filaP = p => {
@@ -116,6 +117,7 @@
     if (!box) return;
     if (vista === 'menu') return pintarMenu();
     if (vista === 'precios') return pintarPrecios();
+    if (vista === 'bajas' && window.Bajas){ box.querySelector('.la-cab h2').textContent = 'Clientes cerrados'; return window.Bajas.analista(box.querySelector('.la-cuerpo'), '<button type="button" class="an-volver" data-ir="menu">‹ Volver</button>', pintar); }
     box.querySelector('.la-cab h2').textContent = 'Laboratorio de IA';
     const listo = st.antes && st.ahora && !st.cargando;
     box.querySelector('.la-cuerpo').innerHTML = `
