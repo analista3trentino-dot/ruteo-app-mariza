@@ -47,7 +47,7 @@
   let datos = null, datosT = 0, pend = null, errorCarga = '';
   const locales = [];   // lo subido en esta sesión (se ve al instante)
   function parametros(){
-    const r = R(), q = new URLSearchParams({clave: CLAVE_F, dias: r.modo === 'vendedor' ? '14' : '42'});   // el vendedor solo necesita lo reciente
+    const r = R(), q = new URLSearchParams({clave: CLAVE_F, dias: r.modo === 'vendedor' ? '28' : '42'});   // el vendedor: lo reciente (fotos de antes y plan de acción)
     if (r.modo === 'vendedor' && r.vendedor) q.set('vendedor', r.vendedor.vc);
     else if (r.modo === 'supervisor' && r.miSup) q.set('sup', r.miSup);
     else q.set('sup', 'TODOS');
@@ -91,12 +91,15 @@
   }
   const gestion = () => locales.filter(l => l.gest).concat(datos && datos.gestion ? datos.gestion : []);
   // Fichas TOP enviadas esta semana (por vendedor|código): fecha de la última
-  function fichasSemana(){
+  // (la del supervisor; la reposición del vendedor se cuenta aparte en repVendDe)
+  const deVend = r => /^Vend\./i.test(String(r['Cargado por'] || ''));
+  function fichasSemana(vend){
     const desde = lunes(new Date()), m = new Map();
-    gestion().forEach(r => { if (r.Fecha < desde) return; const k = r.Vendedor + '|' + r['Código']; if (!m.has(k) || m.get(k) < r.Fecha) m.set(k, r.Fecha); });
+    gestion().forEach(r => { if (r.Fecha < desde || deVend(r) !== !!vend || /^Plan /.test(r['Acción'] || '')) return; const k = r.Vendedor + '|' + r['Código']; if (!m.has(k) || m.get(k) < r.Fecha) m.set(k, r.Fecha); });
     return m;
   }
   const fichaDe = (vc, cod) => (datos || locales.length) ? (fichasSemana().get(vc + '|' + cod) || '') : null;
+  const repVendDe = (vc, cod) => (datos || locales.length) ? (fichasSemana(true).get(vc + '|' + cod) || '') : null;
 
   function aBase64(blob){
     return new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => mal(fr.error); fr.readAsDataURL(blob); });
@@ -355,12 +358,18 @@
     const attrs = `data-fx-vc="${esc(c.vc)}" data-fx-cod="${esc(cl[6])}"`;
     const chips = rs ? `<span class="fx-fchips"><span class="fx-fc amp">${rs.amp} ampliar</span><span class="fx-fc rep">${rs.rep} reposición</span><span class="fx-fc ing">${rs.ing} ingresar</span></span>` : '';
     const est = f ? `<span class="fx-fok">${IC.ok}Ficha enviada ${diaC(f)}</span>` : f === '' ? `<span class="fx-fpend">Ficha pendiente esta semana</span>` : '';
-    // La ficha la completa el supervisor; el vendedor no la ve
-    if (R().modo === 'vendedor') return '';
+    // El vendedor solo hace Reposición (foto + IA) siguiendo el plan de acción de su supervisor
+    const rv = URL_F ? repVendDe(c.vc, cl[6]) : null, plan = T && T.planDe && datos ? T.planDe(cl) : null;
+    if (R().modo === 'vendedor'){
+      const pl = plan ? (plan.leido ? `<span class="fx-plan ok">📋 Plan de acción leído</span>` : `<span class="fx-plan nuevo">📋 Tenés un plan de acción</span>`) : '';
+      const ev = rv ? `<span class="fx-fok">${IC.ok}Reposición enviada ${diaC(rv)}</span>` : rv === '' ? `<span class="fx-fpend">Reposición pendiente esta semana</span>` : '';
+      return `<div class="fx-ficha" ${attrs}><button type="button" class="fx-fbtn${rv ? ' hecho' : ''}" data-tf-abrir>${rv ? IC.ok : IC.cam}<span>${rv ? 'Reposición enviada · abrir' : 'Hacer reposición con foto'}</span></button>${pl}${ev}</div>`;
+    }
+    const evs = rv ? `<span class="fx-fok vend">${IC.ok}Vendedor: reposición ${diaC(rv)}</span>` : '';
     const nf = datos ? fotosDelCli(c.vc, cl[6]).length : 0;
     const bFotos = nf ? `<button type="button" class="fx-fotosbtn" data-fx-fotos>${IC.cam}<span>Fotos</span><b>${nf}</b></button>` : '';
-    if (R().modo === 'supervisor') return `<div class="fx-ficha" ${attrs}><button type="button" class="fx-fbtn${f ? ' hecho' : ''}" data-tf-abrir>${f ? IC.ok : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg>'}<span>${f ? 'Ficha enviada · abrir' : 'Completar ficha TOP'}</span></button>${bFotos}${chips}${est}</div>`;
-    return `<div class="fx-ficha ver" ${attrs}>${est || chips}<button type="button" class="fx-vermb" data-tf-abrir>Ver ficha</button>${bFotos}</div>`;
+    if (R().modo === 'supervisor') return `<div class="fx-ficha" ${attrs}><button type="button" class="fx-fbtn${f ? ' hecho' : ''}" data-tf-abrir>${f ? IC.ok : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg>'}<span>${f ? 'Ficha enviada · abrir' : 'Completar ficha TOP'}</span></button>${bFotos}${chips}${est}${evs}</div>`;
+    return `<div class="fx-ficha ver" ${attrs}>${est || chips}${evs}<button type="button" class="fx-vermb" data-tf-abrir>Ver ficha</button>${bFotos}</div>`;
   }
 
   // Todas las fotos cargadas de un cliente (las últimas semanas), de la más nueva a la más vieja
@@ -392,7 +401,7 @@
   async function compararIA(antesId, foto, info){
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
     try {
-      const r = await fetch(URL_F, {method: 'POST', redirect: 'follow', signal: ctl.signal, body: JSON.stringify({clave: CLAVE_F, comparar: true, antes: antesId, imagen: await aBase64(foto.blob), marca: info.marca, categoria: info.categoria, criterio: info.criterio || ''})});
+      const r = await fetch(URL_F, {method: 'POST', redirect: 'follow', signal: ctl.signal, body: JSON.stringify({clave: CLAVE_F, comparar: true, solo: info.solo || undefined, antes: info.solo ? undefined : antesId, imagen: await aBase64(foto.blob), marca: info.marca, categoria: info.categoria, criterio: info.criterio || ''})});
       const j = await r.json();
       if (!j.ok) throw new Error(j.error === 'sin-clave' ? 'La IA todavía no está activada en el script de Google' : (j.error || 'La IA no respondió'));
       return j;
@@ -445,7 +454,7 @@
     root.querySelectorAll('[data-tf-abrir]').forEach(b => b.onclick = e => {
       e.stopPropagation();
       const w = b.closest('[data-fx-cod]'), c = vendDe(w.dataset.fxVc), cl = c && c.cl.find(x => x[6] === w.dataset.fxCod);
-      if (cl && window.TopFoco) window.TopFoco.abrir(c, cl, R().modo !== 'supervisor');
+      if (cl && window.TopFoco) window.TopFoco.abrir(c, cl, R().modo !== 'supervisor' && R().modo !== 'vendedor');
     });
     root.querySelectorAll('[data-fx-t]').forEach(b => b.onclick = e => {
       e.stopPropagation();
@@ -715,11 +724,11 @@
     const d = new Date();
     const j = await enviar(Object.assign({gestion: true, fecha: d.toISOString(), filas}, m));
     filas.forEach(x => locales.unshift({gest: true, ID: j.id, Fecha: iso(d), Hora: p2(d.getHours()) + ':' + p2(d.getMinutes()), Supervisor: m.sup, Vendedor: m.vendedor, 'Nombre vendedor': m.nomVendedor, Cliente: m.cliente, 'Código': m.codigo, PM: m.pm,
-      'Acción': x.accion, Marca: x.marca, 'Categoría': x.categoria, Producto: x.producto || '', 'Cód. artículo': x.art || '', Respuesta: x.resp, 'Caras tenemos': __nz(x.tenemos, ''), 'Caras faltan': __nz(x.faltan, ''), Comentario: x.com || '', 'Enlace foto': x.enlace || '', 'Análisis IA': x.ia || '', 'Stock PDV': __nz(x.stock, '')}));
+      'Acción': x.accion, Marca: x.marca, 'Categoría': x.categoria, Producto: x.producto || '', 'Cód. artículo': x.art || '', Respuesta: x.resp, 'Caras tenemos': __nz(x.tenemos, ''), 'Caras faltan': __nz(x.faltan, ''), Comentario: x.com || '', 'Enlace foto': x.enlace || '', 'Análisis IA': x.ia || '', 'Stock PDV': __nz(x.stock, ''), 'Cargado por': m.cargadoPor || ''}));
     punto();
     return j;
   }
 
   const compeSemana = () => { const desde = lunes(new Date()); return compe().filter(r => r.Fecha >= desde); };
-  window.Fotos = {enTop, mostrarCompe, iniciar, cargar, filaCli, bannerRuta, enlazar, semanaDe, icono: IC.cam, tomarFoto, subirFoto: subirFotoApi, enviarGestion, gestion, todasFotos: () => fotos(), todasCompe: () => compe(), fichaDe, compeSemana, anomalias, enviarAnomalia, base64: aBase64, listo: () => !!datos, compararIA, iaDisponible, verFotosCli};
+  window.Fotos = {enTop, mostrarCompe, iniciar, cargar, filaCli, bannerRuta, enlazar, semanaDe, icono: IC.cam, tomarFoto, subirFoto: subirFotoApi, enviarGestion, gestion, todasFotos: () => fotos(), todasCompe: () => compe(), fichaDe, repVendDe, compeSemana, anomalias, enviarAnomalia, base64: aBase64, listo: () => !!datos, compararIA, iaDisponible, verFotosCli};
 })();
