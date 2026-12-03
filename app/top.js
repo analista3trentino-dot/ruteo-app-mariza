@@ -27,11 +27,11 @@
   function analizar(cl){
     const k = cl[6] + '|' + cl[8]; if (memo.has(k)) return memo.get(k);
     const d = MF.cli[cl[6]] || (cl[9] && MF.cli[cl[9]]) || {b: [], v: {}, t: 0, sv: 1};
-    const b = new Set(d.b), pm = PM_SE(cl[8]), out = {amp: [], rep: [], ing: [], ok: 0, d};
+    const b = new Set(d.b), pm = PM_SE(cl[8]), out = {amp: [], rep: [], ing: [], stk: [], ok: 0, d};
     MF.cats.forEach(cat => {
       const req = cat.skus.filter(s => (MF.sku[s].pm || {})[pm] > 0), lista = req.length ? req : cat.skus;
       if (!cat.skus.some(s => b.has(s))){ out.ing.push({cat, skus: lista}); return; }
-      out.rep.push({cat});
+      out.rep.push({cat}); out.stk.push({cat, skus: cat.skus.filter(s => b.has(s))});
       const falta = lista.filter(s => !b.has(s));
       if (falta.length) out.amp.push({cat, req: lista, falta}); else out.ok++;
     });
@@ -45,7 +45,7 @@
   const fotosMem = {};   // fotos sacadas (no se pueden guardar en el celular hasta enviarlas)
   function borrador(cod){
     let r = null; try { r = JSON.parse(localStorage.getItem(KB(cod)) || 'null'); } catch(e){}
-    r = r || {amp: {}, ing: {}, rep: {}};
+    r = r || {amp: {}, ing: {}, rep: {}}; r.stk = r.stk || {};
     Object.entries(fotosMem[cod] || {}).forEach(([id, f]) => { (r.rep[id] || (r.rep[id] = {})).foto = f; });
     return r;
   }
@@ -58,13 +58,14 @@
   // Lo último que envió el vendedor (para el supervisor): de la hoja Gestion TOP
   function desdeGestion(cl){
     const F = window.Fotos, rows = F && F.gestion ? F.gestion().filter(x => x['Código'] === cl[6]) : [];
-    const r = {amp: {}, ing: {}, rep: {}, fecha: '', hora: '', quien: '', coms: []};
+    const r = {amp: {}, ing: {}, rep: {}, stk: {}, fecha: '', hora: '', quien: '', coms: []};
     const porNombre = {}; MF.cats.forEach(c => porNombre[nombreCat(c)] = c.id);
     rows.slice().reverse().forEach(x => {   // del más viejo al más nuevo: queda lo último
       const id = porNombre[x.Marca + ' · ' + x['Categoría']];
       if (!r.fecha || x.Fecha > r.fecha){ r.fecha = x.Fecha; r.coms = []; }
       if (x.Fecha === r.fecha){ r.hora = x.Hora || r.hora; r.quien = x['Cargado por'] || ('SPV ' + ((R_().nombreSup && R_().nombreSup(x.Supervisor)) || x.Supervisor || '')); if (String(x.Comentario || '').trim()) r.coms.push({acc: x['Acción'], prod: x.Producto || (x.Marca + ' · ' + x['Categoría']), resp: x.Respuesta, com: x.Comentario}); }
-      if (x['Acción'] === 'Ampliación') r.amp[x['Cód. artículo']] = {v: /^se ofreci/i.test(x.Respuesta) ? 'si' : 'no', com: x.Comentario, f: x.Fecha};
+      if (x['Acción'] === 'Stock'){ if (x.Fecha === r.fecha) r.stk[x['Cód. artículo']] = x['Stock PDV']; }
+      else if (x['Acción'] === 'Ampliación') r.amp[x['Cód. artículo']] = {v: /^se ofreci/i.test(x.Respuesta) ? 'si' : 'no', com: x.Comentario, f: x.Fecha};
       else if (x['Acción'] === 'Ingreso') r.ing[x['Cód. artículo']] = {v: /^acept/i.test(x.Respuesta) ? 'si' : 'no', com: x.Comentario, f: x.Fecha};
       else if (x['Acción'] === 'Reposición' && id){
         const m = String(x['Enlace foto'] || '').match(/\/d\/([\w-]+)/);
@@ -158,17 +159,18 @@
 
   function pintarTabs(){
     const {A, r} = F, nAmp = A.amp.reduce((t, x) => t + x.falta.length, 0), repOk = A.rep.filter(x => (r.rep[x.cat.id] || {}).ok).length;
-    const TABS = [['amp', 'Ampliación', A.amp.length + ' marcas · ' + nAmp + ' prod.', 'var(--acento)'], ['rep', 'Reposición', repOk + ' de ' + A.rep.length + ' con foto', 'var(--esmeralda)'], ['ing', 'Ingreso', A.ing.length + ' categorías', 'var(--oro)']];
+    const TABS = [['amp', 'Ampliación', A.amp.length + ' marcas · ' + nAmp + ' prod.', 'var(--acento)'], ['rep', 'Reposición', repOk + ' de ' + A.rep.length + ' con foto', 'var(--esmeralda)'], ['stk', 'Stock PDV', (F.ro ? Object.keys(F.r.stk || {}).length : cuenta().stk) + ' de ' + A.stk.reduce((t, x) => t + x.skus.length, 0) + ' cargados', '#7C5CFF'], ['ing', 'Ingreso', A.ing.length + ' categorías', 'var(--oro)']];
     $('tfTabs').innerHTML = TABS.map(t => `<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${F.tab === t[0]}" style="--c:${t[3]}">${t[1]}<small>${t[2]}</small></button>`).join('');
   }
-  const listaTab = () => F.tab === 'amp' ? F.A.amp : F.tab === 'rep' ? F.A.rep : F.A.ing;
-  function secHtml(x){ return F.tab === 'amp' ? secAmp(x) : F.tab === 'rep' ? secRep(x) : secIng(x); }
+  const listaTab = () => F.tab === 'amp' ? F.A.amp : F.tab === 'rep' ? F.A.rep : F.tab === 'stk' ? F.A.stk : F.A.ing;
+  function secHtml(x){ return F.tab === 'amp' ? secAmp(x) : F.tab === 'rep' ? secRep(x) : F.tab === 'stk' ? secStk(x) : secIng(x); }
   function pintarCuerpo(){
     const {c, A, r, ro} = F, xs = listaTab();
     const INTRO = {amp: 'Marcas que el cliente ya compra pero le faltan productos del surtido de su PM. Ofrecé los que faltan y marcá si se ofreció.',
       rep: 'Para cada marca que el cliente ya trabaja: <b>foto de la góndola</b> y dos preguntas. Si alguna es <b>No</b>, anotá cuántas caras tenemos y cuántas faltan.',
+      stk: 'Cuántas unidades hay de cada producto <b>en el punto de venta</b> (góndola y depósito). Al lado ves lo que había la vez anterior.',
       ing: 'Marcas foco que este cliente todavía no compra. Cada producto trae su código de barras y la cantidad sugerida para la góndola.'};
-    const VACIO = {amp: '<b>Sin ampliación pendiente.</b> En las marcas que ya compra tiene todo el surtido.', rep: '<b>Todavía no compra marcas foco.</b> La reposición aparece cuando la marca ya está ingresada. Empezá por Ingreso.', ing: '<b>¡Excelente!</b> Ya compra todas las categorías foco.'};
+    const VACIO = {amp: '<b>Sin ampliación pendiente.</b> En las marcas que ya compra tiene todo el surtido.', rep: '<b>Todavía no compra marcas foco.</b> La reposición aparece cuando la marca ya está ingresada. Empezá por Ingreso.', stk: '<b>Todavía no compra marcas foco.</b> El stock se carga de los productos que el cliente ya compra.', ing: '<b>¡Excelente!</b> Ya compra todas las categorías foco.'};
     $('tfCuerpo').innerHTML =
       (ro ? (r.fecha ? `<div class="tf-quien">
           <div><small>📤 La envió</small><b>${esc(String(r.quien).replace(/^Sup\.\s*/i, 'SPV '))}</b><em>${esc(r.fecha.split('-').reverse().join('/'))}${r.hora ? ' a las ' + esc(r.hora) : ''}</em></div>
@@ -199,13 +201,35 @@
     $('tfPie').innerHTML = `<div class="tf-pie-t"><b>${n.n} ${n.n === 1 ? 'respuesta' : 'respuestas'}</b>${falta ? 'Falta al menos una reposición con foto' : n.rep + ' ' + (n.rep === 1 ? 'reposición con foto' : 'reposiciones con foto')}</div><button type="button" class="tf-btn" id="tfEnviar" data-enviar ${n.n && !falta ? '' : 'disabled'}>Enviar ficha</button>`;
   }
   function cuenta(){
-    const r = F.r;
-    const n = Object.values(r.amp).filter(x => x.v).length + Object.values(r.ing).filter(x => x.v).length + Object.values(r.rep).filter(x => x.ok).length;
-    return {n, rep: Object.values(r.rep).filter(x => x.ok).length};
+    const r = F.r, stk = Object.values(r.stk || {}).filter(v => v !== '' && v != null).length;
+    const n = Object.values(r.amp).filter(x => x.v).length + Object.values(r.ing).filter(x => x.v).length + Object.values(r.rep).filter(x => x.ok).length + stk;
+    return {n, rep: Object.values(r.rep).filter(x => x.ok).length, stk};
+  }
+  // Stock que había antes de este producto en este cliente (última ficha enviada antes de hoy)
+  function stockAnt(cod, s){
+    const F_ = window.Fotos, hoyS = new Date().toISOString().slice(0, 10); let m = null;
+    (F_ && F_.gestion ? F_.gestion() : []).forEach(x => { if (x['Código'] !== cod || x['Acción'] !== 'Stock' || String(x['Cód. artículo']) !== String(s) || x.Fecha >= (F.ro ? (F.r.fecha || hoyS) : hoyS)) return; const v = x['Stock PDV']; if (v === '' || v == null || v === 'undefined') return; if (!m || x.Fecha > m.fecha) m = {fecha: x.Fecha, v: +v}; });
+    return m;
   }
 
   const cabCat = (x, sub, est, ok) => `<button type="button" class="tf-cat-h" data-abrir="${x.cat.id}" aria-expanded="${F.abierto === x.cat.id}">${logo(x.cat)}
       <span class="tf-cat-i"><b>${esc(nombreCat(x.cat))}</b>${sub}</span><span class="tf-est ${ok ? 'ok' : ''}">${est}</span></button>`;
+  function antStkHtml(cod, s, v){
+    const ant = stockAnt(cod, s), hay = v !== undefined && v !== '', dif = hay && ant ? +v - ant.v : null;
+    return ant ? `Antes: <b>${ant.v}</b> (${esc(ant.fecha.slice(8, 10) + '/' + ant.fecha.slice(5, 7))})${dif != null ? ` · <span class="${dif > 0 ? 'sube' : dif < 0 ? 'baja' : ''}">${dif > 0 ? '▲ +' + dif : dif < 0 ? '▼ ' + dif : '= igual'}</span>` : ''}` : 'Primera vez que se carga';
+  }
+  function secStk(x){
+    const {r, ro, cl} = F, ab = F.abierto === x.cat.id, n = x.skus.filter(s => r.stk[s] !== undefined && r.stk[s] !== '').length, ok = n === x.skus.length;
+    return `<section class="tf-cat ${ok ? 'listo' : ''}" data-sec="${x.cat.id}">
+      ${cabCat(x, `<small>${x.skus.length} ${x.skus.length === 1 ? 'producto' : 'productos'} que compra</small>`, n + '/' + x.skus.length, ok)}
+      ${ab ? `<div class="tf-cat-b">${x.skus.map(s => {
+        const k = MF.sku[s], v = r.stk[s], hay = v !== undefined && v !== '';
+        return `<div class="tf-stk">${fotoProd(s, x.cat, true)}<div class="tf-sku-n">${esc(k.d)}<small>${s}${k.b ? ' · ' + k.b : ''}</small>
+            <small class="tf-stk-ant">${antStkHtml(cl[6], s, v)}</small></div>
+          ${ro ? `<b class="tf-stk-ro">${hay ? esc(v) : '—'}</b>` : `<label class="tf-stk-in"><input type="number" inputmode="numeric" min="0" data-stock="${s}" value="${hay ? esc(v) : ''}" placeholder="0"><small>unid.</small></label>`}</div>`;
+      }).join('')}</div>` : ''}
+    </section>`;
+  }
   function secAmp(x){
     const {r, ro} = F, ab = F.abierto === x.cat.id, tiene = x.req.length - x.falta.length, cont = x.falta.filter(s => (r.amp[s] || {}).v).length, ok = cont === x.falta.length;
     return `<section class="tf-cat ${ok ? 'listo' : ''}" data-sec="${x.cat.id}">
@@ -338,6 +362,12 @@
       if (!F || F.ro) return;
       const i = e.target, r = F.r, cod = F.cl[6];
       if (i.dataset.com){ const [k, id] = i.dataset.com.split(':'); (r[k][id] || (r[k][id] = {})).com = i.value; guardar(cod, r); }
+      if (i.dataset.stock){
+        const s = i.dataset.stock, v = String(i.value).trim(); if (v === '') delete r.stk[s]; else r.stk[s] = String(Math.max(0, Math.round(+v) || 0)); guardar(cod, r);
+        const fila = i.closest('.tf-stk'); if (fila) fila.querySelector('.tf-stk-ant').innerHTML = antStkHtml(cod, s, r.stk[s]);
+        const sec = i.closest('[data-sec]'), x = F.A.stk.find(y => y.cat.id === (sec && sec.dataset.sec));
+        if (x){ const n = x.skus.filter(k => r.stk[k] !== undefined && r.stk[k] !== '').length, est = sec.querySelector('.tf-est'); if (est){ est.textContent = n + '/' + x.skus.length; est.classList.toggle('ok', n === x.skus.length); } sec.classList.toggle('listo', n === x.skus.length); }
+        pintarTabs(); pintarPie(); return; }
       if (i.dataset.numero){ const [k, id] = i.dataset.numero.split(':'), o = r.rep[id] || (r.rep[id] = {}); o[k] = i.value === '' ? '' : Math.max(0, +i.value); o.ok = false; guardar(cod, r); const b = capa.querySelector(`[data-listo="${id}"]`); if (b) b.disabled = !listoRep(o); }
     });
   }
@@ -349,7 +379,8 @@
     v.innerHTML = `<div class="tf-dlg" role="dialog" aria-modal="true" aria-labelledby="tfDT"><h3 id="tfDT">¿Enviar la ficha?</h3>
       <ul><li><b>Ampliación:</b> ${amp.filter(x => x.v === 'si').length} ofrecidos · ${amp.filter(x => x.v === 'no').length} no ofrecidos</li>
       <li><b>Ingreso:</b> ${ing.filter(x => x.v === 'si').length} aceptados · ${ing.filter(x => x.v === 'no').length} no aceptados</li>
-      <li><b>Reposición:</b> ${rep.length} ${rep.length === 1 ? 'marca controlada' : 'marcas controladas'}${caras ? ' · faltan ' + caras + ' caras' : ''}</li></ul>
+      <li><b>Reposición:</b> ${rep.length} ${rep.length === 1 ? 'marca controlada' : 'marcas controladas'}${caras ? ' · faltan ' + caras + ' caras' : ''}</li>
+      <li><b>Stock en el PDV:</b> ${Object.values(r.stk || {}).filter(v => v !== '').length} productos cargados</li></ul>
       <div class="tf-dos"><button type="button" class="tf-btn sec" id="tfNo">Revisar</button><button type="button" class="tf-btn" id="tfSi">Sí, enviar</button></div></div>`;
     document.body.appendChild(v);
     v.querySelector('#tfNo').onclick = () => v.remove();
@@ -363,6 +394,7 @@
     const filas = [];
     f.A.amp.forEach(x => x.falta.forEach(s => { const a = r.amp[s]; if (a && a.v) filas.push(fila('Ampliación', x.cat, {producto: MF.sku[s].d, art: s, resp: a.v === 'si' ? 'Se ofreció' : 'No se ofreció', com: a.com || ''})); }));
     f.A.ing.forEach(x => x.skus.forEach(s => { const a = r.ing[s]; if (a && a.v) filas.push(fila('Ingreso', x.cat, {producto: MF.sku[s].d, art: s, resp: a.v === 'si' ? 'Aceptó' : 'No aceptó', com: a.com || ''})); }));
+    f.A.stk.forEach(x => x.skus.forEach(s => { const v = (r.stk || {})[s]; if (v !== undefined && v !== '') filas.push(fila('Stock', x.cat, {producto: MF.sku[s].d, art: s, resp: '', stock: +v})); }));
     const reps = f.A.rep.filter(x => (r.rep[x.cat.id] || {}).ok);
     try {
       for (let i = 0; i < reps.length; i++){
