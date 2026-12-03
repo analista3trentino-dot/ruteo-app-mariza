@@ -715,7 +715,7 @@
     const d = new Date();
     const j = await enviar(Object.assign({gestion: true, fecha: d.toISOString(), filas}, m));
     filas.forEach(x => locales.unshift({gest: true, ID: j.id, Fecha: iso(d), Hora: p2(d.getHours()) + ':' + p2(d.getMinutes()), Supervisor: m.sup, Vendedor: m.vendedor, 'Nombre vendedor': m.nomVendedor, Cliente: m.cliente, 'Código': m.codigo, PM: m.pm,
-      'Acción': x.accion, Marca: x.marca, 'Categoría': x.categoria, Producto: x.producto || '', 'Cód. artículo': x.art || '', Respuesta: x.resp, 'Caras tenemos': __nz(x.tenemos, ''), 'Caras faltan': __nz(x.faltan, ''), Comentario: x.com || '', 'Enlace foto': x.enlace || '', 'Análisis IA': x.ia || ''}));
+      'Acción': x.accion, Marca: x.marca, 'Categoría': x.categoria, Producto: x.producto || '', 'Cód. artículo': x.art || '', Respuesta: x.resp, 'Caras tenemos': __nz(x.tenemos, ''), 'Caras faltan': __nz(x.faltan, ''), Comentario: x.com || '', 'Enlace foto': x.enlace || '', 'Análisis IA': x.ia || '', 'Stock PDV': __nz(x.stock, '')}));
     punto();
     return j;
   }
