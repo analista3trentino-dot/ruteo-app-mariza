@@ -315,9 +315,10 @@
     const lpBtn = `<button type="button" class="lpbtn ${lp ? '' : 'nolp'}" data-lpi="${i}" aria-label="Lista de precios de ${esc(nombre)}"><b>LP</b><span>${esc(lp || '—')}</span></button>`;
     const PP = POT(), sinHist = PP && codigo && PP.sinHistorial(codigo), sinCompra = PP && codigo && !sinHist && PP.tiene(codigo) && PP.potDe(codigo) > 0 && PP.ventaDe(codigo) <= 0;
     const marcaC = sinHist ? `<span class="sc-tag">Sin historial</span>` : sinCompra ? `<span class="sc-tag">Sin compra en ${esc(PP.mes())}</span>` : '';
-    return `<div class="client ${cl._top ? 'is-top' : ''} ${sinHist || sinCompra ? 'sincompra' : ''}">
+    const bj = window.Bajas ? window.Bajas.tag(c, cl) : '';
+    return `<div class="client ${cl._top ? 'is-top' : ''} ${sinHist || sinCompra ? 'sincompra' : ''}${bj ? ' cerrado' : ''}">
       <div class="cbody"><div class="cname">${cl._top ? `<span class="topbadge" title="Cliente top">${ICON.star}TOP</span>` : ''}<span class="cnom">${hl(nombre)}</span>${codigo ? ` <span class="ccode">${hl(codigo)}</span>` : ''}</div>
-        <div class="meta">${marcaC}${hl(ciudad)}<span class="sep"></span>${dd}${pm ? `<span class="sep"></span><span class="pmtag">PM ${esc(pm)}</span>` : ''}${window.Tacticos ? window.Tacticos.chip(cl) : ''}</div>
+        ${bj ? `<div class="bj-fila">${bj}<small>Compensá su visita con un cliente de otro día</small></div>` : ''}<div class="meta">${marcaC}${hl(ciudad)}<span class="sep"></span>${dd}${pm ? `<span class="sep"></span><span class="pmtag">PM ${esc(pm)}</span>` : ''}${window.Tacticos ? window.Tacticos.chip(cl) : ''}</div>
       </div><div class="acts">${lpBtn}${go}</div>${potCliHtml(codigo)}${cl._top && window.Fotos ? window.Fotos.filaCli(cl, c) : ''}</div>`;
   }
   function bodyHtml(v){
@@ -420,7 +421,7 @@
     const f = window.Foco && window.Foco.mini ? window.Foco.mini() : '', t = window.Tacticos ? window.Tacticos.mini(current.map(v => v.c || v), TODAY_LBL) : '';
     return f || t ? `<div class="mes-fila ${f && t ? '' : 'uno'}">${f}${t}</div>` : '';
   };
-  const bannerFotos = () => filaMes() + ((window.Encuesta && !state.query) ? window.Encuesta.banner() : '') + ((window.Fotos && !state.query) ? window.Fotos.bannerRuta(current, DIA_UNO(), TODAY_LBL) : '');
+  const bannerFotos = () => filaMes() + ((window.Encuesta && !state.query) ? window.Encuesta.banner() : '') + ((window.Fotos && !state.query) ? window.Fotos.bannerRuta(current, DIA_UNO(), TODAY_LBL) : '') + ((window.Bajas && !state.query) ? window.Bajas.banner() : '');
   function renderList(){
     current = visibleCarteras();
     renderKPIs(current);
@@ -455,12 +456,12 @@
         </button>`;
       }).join('');
       main.querySelectorAll('[data-grupo]').forEach(b => b.onclick = () => { apilar('Todos los supervisores', () => window.RUTEO.setSpv('TODOS'), false, 'sup'); window.RUTEO.setSpv(b.dataset.grupo); });
-      if (window.Fotos) window.Fotos.enlazar(main); if (window.Encuesta) window.Encuesta.enlazar(main); if (window.Foco) window.Foco.enlazar(main);
+      if (window.Fotos) window.Fotos.enlazar(main); if (window.Bajas) window.Bajas.enlazar(main); if (window.Encuesta) window.Encuesta.enlazar(main); if (window.Foco) window.Foco.enlazar(main);
       return;
     }
     const volver = MODO_JEFATURA && state.spv !== 'TODOS' ? `<button type="button" class="pt-volver jf-volver" id="jfVolver">‹ Todos los supervisores</button>` : '';
     main.innerHTML = volver + ayerHtml() + hint + potDiaHtml(current) + bannerFotos() + current.map(cardHtml).join('');
-    if (window.Fotos) window.Fotos.enlazar(main); if (window.Encuesta) window.Encuesta.enlazar(main); if (window.Foco) window.Foco.enlazar(main);
+    if (window.Fotos) window.Fotos.enlazar(main); if (window.Bajas) window.Bajas.enlazar(main); if (window.Encuesta) window.Encuesta.enlazar(main); if (window.Foco) window.Foco.enlazar(main);
     if (volver) $('jfVolver').onclick = () => { if (PILA.some(p => p.clave === 'sup')){ while (tope() && tope() !== 'sup') PILA.pop(); volver(); } else window.RUTEO.setSpv('TODOS'); };
     main.querySelectorAll('.cartera').forEach(el => {
       const h = el.querySelector('.head');
@@ -825,7 +826,7 @@
           <button type="button" class="po-btn" data-rol="vend"><span class="po-ic">${ICO_P.vend}</span><span><b>Soy vendedor</b><small>Elegí tu cartera</small></span></button>
           <button type="button" class="po-btn" data-rol="sup"><span class="po-ic">${ICO_P.sup}</span><span><b>Soy supervisor</b><small>Todas las carteras</small></span></button>
           <button type="button" class="po-btn" data-rol="jef"><span class="po-ic">${ICO_P.jef}</span><span><b>Jefatura</b><small>Control de supervisores</small></span></button>
-          ${CLAVE_A && window.LabIA ? `<button type="button" class="po-btn po-ana" data-rol="ana"><span class="po-ic">${ICO_P.ana}</span><span><b>Analista</b><small>Cambios de precios · Laboratorio de IA</small></span></button>` : ''}
+          ${CLAVE_A && window.LabIA ? `<button type="button" class="po-btn po-ana" data-rol="ana"><span class="po-ic">${ICO_P.ana}</span><span><b>Analista</b><small>Cambios de precios · Clientes cerrados · Laboratorio de IA</small></span></button>` : ''}
         </div>
         <form class="po-clave" id="poClave" hidden autocomplete="off">
           <label for="poClaveIn" id="poClaveLbl">Clave</label>
