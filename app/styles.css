@@ -3172,3 +3172,10 @@ html.liviano .mes-t .mes-ic, html.liviano .toptag, html.liviano .day-chip.today.
 .bj-xls{margin-bottom:10px;}
 .an-ic.bj{background:linear-gradient(135deg,#F1F3F7,#DDE2EA);}
 .vs-sec.ce{color:#3A4356;} .vs-sec.ce b{background:#E4E8EF;}
+/* Ficha de baja: una sola pregunta (Apolo) */
+.bj-preg{font-size:1.02rem; font-weight:800; color:var(--txt); margin-top:6px; line-height:1.35;}
+.bj-sino{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.bj-sino button{border:2px solid var(--linea); background:#fff; border-radius:14px; padding:16px; font:inherit; font-size:1.05rem; font-weight:800; color:var(--txt);}
+.bj-sino button[data-apolo="si"][aria-pressed="true"]{background:#16794C; border-color:#16794C; color:#fff;}
+.bj-sino button[data-apolo="no"][aria-pressed="true"]{background:#B4262B; border-color:#B4262B; color:#fff;}
+.bj-aviso.alerta{background:#FDECEC; color:#8E1F23;}
