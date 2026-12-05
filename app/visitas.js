@@ -301,7 +301,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
     const CP = compensa(c, ds.filter(d => !enCurso(d)));
     if (CP){
       lista.forEach(o => {
-        const i = c.cl.indexOf(o.cl), sl = CP.slots.get(i); if (!cerrDesde(c, o.cl)) return;
+        const i = c.cl.indexOf(o.cl), sl = CP.slots.get(i), fc = cerrDesde(c, o.cl); if (!fc || fc > ds[ds.length - 1]) return;   // cerrado después del período: cuenta normal
         o.cerr = true; if (!sl) return;
         const k = sl.filter(x => x.ok && ds.includes(x.d)).length, pn = sl.filter(x => !x.ok && ds.includes(x.d)).length;
         o.comp = k; o.compPend = pn;
@@ -656,6 +656,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       return {dia: d, largo: largo(d), filas};
     },
     mostrar(){ cargar(); pintar(); },
-    refrescar(){ if (estado === 'ok') { ui.abiertos.clear(); pintar(); } }
+    refrescar(){ if (estado === 'ok') { ui.abiertos.clear(); pintar(); } },
+    repintar(){ if (estado === 'ok') pintar(); }   // dato nuevo: redibuja sin cerrar lo que está abierto
   };
 })();
