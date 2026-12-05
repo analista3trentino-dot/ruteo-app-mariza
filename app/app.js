@@ -407,6 +407,9 @@
     openCartera(id);
   }
   function stickyH(){ return $('stickyBar').offsetHeight; }
+  // Sin animación de entrada en lo que se vuelve a dibujar por un dato nuevo
+  let refrescarPend = false;
+  const quieto = el => { if (el) el.querySelectorAll('.cartera, .client, .pot-dia').forEach(x => { x.style.animation = 'none'; }); };
   function scrollToCard(id){
     requestAnimationFrame(() => {
       const el = $('c-' + id); if (!el) return;
@@ -1041,7 +1044,16 @@
     modo: MODO_VENDEDOR ? 'vendedor' : MODO_JEFATURA ? 'jefatura' : 'supervisor', miSup: MI_SUP, nombreSup: NOMBRE_SUP, hoy: TODAY_LBL,
     getSpv: () => state.spv,
     apilar, volver, tope,
-    refrescar: () => { if (state.seccion === 'ruta' && state.vista === 'lista'){ const y = window.scrollY; refresh(false); window.scrollTo(0, y); } else if (state.seccion === 'top') renderTop(); },
+    // Llega un dato nuevo (fotos, bajas, encuestas…): se redibuja la lista SIN la animación de entrada,
+    // y si llegan varios juntos se dibuja una sola vez (antes la página "titilaba").
+    refrescar: () => {
+      if (refrescarPend) return; refrescarPend = true;
+      requestAnimationFrame(() => {
+        refrescarPend = false;
+        if (state.seccion === 'ruta' && state.vista === 'lista'){ const y = window.scrollY; refresh(false); quieto($('main')); window.scrollTo(0, y); }
+        else if (state.seccion === 'top'){ renderTop(); quieto($('topView')); }
+      });
+    },
     verTopHoy: () => { state.topDay = TODAY_LBL || state.topDay; setSeccion('top'); },
     soloTopHoy: () => { state.soloTop = true; state.days = new Set([TODAY_LBL]); state.query = ''; $('searchInput').value = ''; setVista('lista'); refresh(true); },
     setSpv: k => { if (SUP_FIJO && k !== MI_SUP) return; state.spv = k; state.openId = null; $('main').classList.remove('una'); while (PILA.length && PILA[PILA.length - 1].clave === 'cartera') PILA.pop(); pintarVolver(); syncPills(); refresh(false); renderTop(); if (window.Visitas) window.Visitas.refrescar(); if (window.Fotos && state.seccion === 'compe') window.Fotos.mostrarCompe(); window.scrollTo({top:0}); }
