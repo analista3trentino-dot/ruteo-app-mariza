@@ -91,8 +91,8 @@ const VISITAS_MINIMAS_SUPERVISOR = 6;      // supervisores: menos visitas que es
     const sinDia = xs.filter(x => !diasDe(x.cl).some(d => DIAS_L.some(([k]) => k === d)));
     const hoy = hoyCorto();
     return `<div class="rz-exp">${cual === 'nunca'
-      ? `<b>${xs.length} ${xs.length === 1 ? 'cliente' : 'clientes'} sin historial</b><span>Están en su ruteo pero no figuran en el Excel de potencial: no tienen ninguna compra registrada. Son clientes nuevos o para recuperar.</span>`
-      : `<b>${xs.length} ${xs.length === 1 ? 'cliente' : 'clientes'} ${S.soloDia ? esc(S.soloDia) : 'en la semana'} · ${gsN(tot)}</b><span>Compraban en meses anteriores, pero todavía no en ${esc(S.mes)}. El monto es lo que suele comprar cada uno (su potencial).</span>`}
+      ? `<b>${xs.length} ${xs.length === 1 ? 'cliente' : 'clientes'} sin historial</b><span>Están en su ruteo pero no tienen ninguna compra registrada en los últimos meses. Son clientes nuevos o para recuperar.</span>`
+      : `<b>${xs.length} ${xs.length === 1 ? 'cliente' : 'clientes'} ${S.soloDia ? esc(S.soloDia) : 'en la semana'} · ${gsN(tot)}</b><span>Compraban en meses anteriores, pero todavía no en ${esc(S.mes)}. El monto es lo que suele comprar cada uno.</span>`}
       <small>📅 ${esc(S.fuente)}</small></div>
       <div class="rz-dias">${porDia.map(([k, n, ys]) => `<details class="rz-dia" ${k === hoy || porDia.length === 1 ? 'open' : ''}><summary><b>${n}${k === hoy ? ' · hoy' : ''}</b><span>${ys.length} ${ys.length === 1 ? 'cliente' : 'clientes'}</span></summary><div class="rz-clis">${ys.map(fila).join('')}</div></details>`).join('')}
       ${sinDia.length ? `<details class="rz-dia"><summary><b>Sin día de visita</b><span>${sinDia.length}</span></summary><div class="rz-clis">${sinDia.map(fila).join('')}</div></details>` : ''}</div>`;
