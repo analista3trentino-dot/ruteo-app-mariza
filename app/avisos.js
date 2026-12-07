@@ -65,7 +65,7 @@ const AVISOS = [
   // Cada fuente arma sus tarjetas; se pintan apenas están listas
   const FUENTES = {};      // nombre -> {estado: 'cargando'|'ok', items: []}
   const ORDEN = ['msg', 'enc', 'anom', 'vis', 'pot', 'tac', 'top', 'compe', 'stock', 'sup'];
-  const TITULOS = {tac: 'Tácticos', enc: 'Encuesta', anom: 'Anomalías', vis: 'Visitas', pot: 'Potencial de hoy', top: 'Fichas TOP', compe: 'Competencia', stock: 'Stock', sup: 'Supervisores'};
+  const TITULOS = {tac: 'Tácticos', enc: 'Encuesta', anom: 'Anomalías', vis: 'Visitas', pot: 'Compras de hoy', top: 'Fichas TOP', compe: 'Competencia', stock: 'Stock', sup: 'Supervisores'};
 
   function mensajes(){
     const RU = window.RUTEO, out = [];
@@ -89,7 +89,7 @@ const AVISOS = [
     const filas = al.quien === 'vendedor'
       ? sin.sort((x, y) => y.a - x.a).slice(0, 3).map(x => [esc(x.n), 'sin compra · puede ' + mill(x.a)])
       : porV.sort((x, y) => x.v / x.p - y.v / y.p).slice(0, 3).map(x => [esc(nom(x.c.vn)), Math.round(x.v / x.p * 100) + '% de ' + mill(x.p)]);
-    return [{id: 'pot-' + HOY + '-' + Math.round(ven / 1e6), tipo: 'pot', titulo: 'Potencial de hoy', valor: nuevo ? '' : q + '%', tono: nuevo ? '' : tono(q),
+    return [{id: 'pot-' + HOY + '-' + Math.round(ven / 1e6), tipo: 'pot', titulo: 'Compras de hoy', valor: nuevo ? '' : q + '%', tono: nuevo ? '' : tono(q),
       linea: nuevo ? `Mes nuevo: pueden comprar <b>${mill(pot)}</b> en ${esc(P.mes())}. Las compras se ven cuando se suba el Excel del mes.` : `Compraron <b>${mill(ven)}</b> de <b>${mill(pot)}</b> · faltan ${mill(pot - ven)}`,
       sub: al.quien === 'vendedor' ? 'Clientes de hoy que todavía no compraron' : 'Menor avance', filas: nuevo ? [] : filas, ir: ['ruta', 'Ver la ruta de hoy']}];
   }
