@@ -11,7 +11,7 @@
 
 const CATALOGO = {
   TITULO: 'Catálogo 2025',
-  TOTAL_PAGINAS: 77,
+  TOTAL_PAGINAS: 79,
   CARPETA: 'catalogo/',   // carpeta de las páginas (si no están ahí, las busca en la página principal)
 
   CATEGORIAS: [
@@ -22,7 +22,8 @@ const CATALOGO = {
     { nombre: 'Bebidas',            desde: 56, hasta: 61 },
     { nombre: 'Vinos y sidras',     desde: 62, hasta: 70 },
     { nombre: 'Cervezas',           desde: 71, hasta: 75 },
-    { nombre: 'Destilados',         desde: 76, hasta: 77 }
+    { nombre: 'Destilados',         desde: 76, hasta: 77 },
+    { nombre: 'Nuevo · Sal COLOSAL', desde: 78, hasta: 79 }
   ],
 
   // "Marca": página donde aparece
@@ -36,7 +37,7 @@ const CATALOGO = {
     'Fruit Shoot': 57, 'Nuts': 58, 'Puro Coco': 58, 'Natural Tea': 58, 'OKF': 59, 'Coco do Vale': 61,
     'Santa Mónica': 62, '7 Colinas': 64, 'Viñas de Balbo': 65, 'Resero': 66, 'Otro Loco Más': 67,
     'Sol de Chile': 68, 'Nampe': 69, 'La Farruca': 70, 'Opa Bier': 71, 'Karlsbräu': 72, 'Leuven': 73,
-    'Schornstein': 74, 'Unicorn': 75, 'Kovak': 76, 'Thoquino': 77
+    'Schornstein': 74, 'Unicorn': 75, 'Kovak': 76, 'Thoquino': 77, 'Colosal': 78
   }
 };
 
