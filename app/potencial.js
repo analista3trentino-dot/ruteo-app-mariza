@@ -13,11 +13,16 @@
 
 const POTENCIAL_MINIMO_DESTACADO = 2000000;   // clientes "+2MM"
 
+// Apagado a pedido (07/12) hasta que llegue el Excel de potencial nuevo.
+// Para volver a mostrarlo: cambiar false por true.
+const POTENCIAL_ACTIVO = false;
+
 
 // ---------------------------------------------------------------------
 //  NO MODIFICAR DESDE AQUÍ
 // ---------------------------------------------------------------------
 (function () {
+  if (!POTENCIAL_ACTIVO) return;   // apagado: la app no muestra potencial en ningún lado
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
