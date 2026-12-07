@@ -203,11 +203,11 @@ const ANUNCIO = {
   antetitulo: "Lanzamiento · Diciembre",   // línea chica arriba del título
   titulo: "Sal COLOSAL",
   destacado: "COLOSAL",                    // palabra del título en dorado
-  texto: "Llegaron 21 productos: sachet, doypack, saleros, condimentadas y pote flip.",
+  texto: "Llegaron 19 productos: sachet, doypack, saleros, condimentadas y pote flip.",
   logo: "imagenes/colosal-logo.webp",
   imagen: { src: "imagenes/colosal-productos.webp", w: 2896, h: 390 },
   datos: [
-    { valor: "21", texto: "productos" },
+    { valor: "19", texto: "productos" },
     { valor: "7", texto: "tácticos" }
   ],
   catalogo: 78,
