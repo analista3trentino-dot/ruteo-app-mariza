@@ -424,7 +424,7 @@
     const f = window.Foco && window.Foco.mini ? window.Foco.mini() : '', t = window.Tacticos ? window.Tacticos.mini(current.map(v => v.c || v), TODAY_LBL) : '';
     return f || t ? `<div class="mes-fila ${f && t ? '' : 'uno'}">${f}${t}</div>` : '';
   };
-  const bannerFotos = () => filaMes() + ((window.Encuesta && !state.query) ? window.Encuesta.banner() : '') + ((window.Fotos && !state.query) ? window.Fotos.bannerRuta(current, DIA_UNO(), TODAY_LBL) : '') + ((window.Bajas && !state.query) ? window.Bajas.banner() : '');
+  const bannerFotos = () => filaMes() + ((window.Encuesta && !state.query) ? window.Encuesta.banner() : '') + ((window.Fotos && !state.query) ? window.Fotos.bannerRuta(current, DIA_UNO(), TODAY_LBL) : '') + ((window.Bajas && !state.query) ? window.Bajas.banner() : '') + ((window.Anuncio && !state.query) ? window.Anuncio.franja() : '');
   function renderList(){
     current = visibleCarteras();
     renderKPIs(current);
@@ -822,6 +822,7 @@
         <h1 class="po-tit">${esc(SALUDO())}${NOMBRE_PILA() ? ', ' + esc(NOMBRE_PILA()) : ''}!</h1>
         <p class="po-fecha">Hoy es ${esc(FECHA_LARGA)}</p>
         <p class="po-frase">${esc(FRASE_DIA)}</p>
+        ${window.Anuncio ? window.Anuncio.html() : ''}
         ${window.VendedorSemana ? window.VendedorSemana.html(MI_CARTERA ? MI_CARTERA.vc : '') : ''}
         ${seguir ? `<button type="button" class="po-seguir" id="poSeguir">${seguir}<span class="po-ir">${ICO_P.flecha}</span></button>
         <button type="button" class="po-o po-otro" id="poOtro" aria-expanded="false">¿No sos vos? <b>Entrar con otro usuario</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>` : `<p class="po-o">¿Cómo querés entrar?</p>`}
