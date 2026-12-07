@@ -554,6 +554,8 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       {k: 'comp', ic: '🛒', t: `Todavía no compraron en ${window.Potencial && window.Potencial.listo ? window.Potencial.mes() : 'el mes'} (semana completa, por día)`, tono: 'info', vacio: S ? '¡Todos compraron!' : 'Cargando potencial…', items: G.comp},
       {k: 'nunca', ic: '🚫', t: 'Clientes sin historial de compras', tono: 'info', vacio: S ? 'Ninguno' : 'Cargando potencial…', items: G.nunca}
     ];
+    // Sin potencial (apagado en potencial.js) no hay datos de compras: se ocultan esas dos listas
+    if (!window.Potencial) for (let i = grupos.length - 1; i >= 0; i--) if (grupos[i].k === 'comp' || grupos[i].k === 'nunca') grupos.splice(i, 1);
     const tit = ops.titulo || (esDia ? 'Resumen del ' + largo(dias[0]) : esSem ? 'Resumen de la semana' : 'Resumen del mes');
     if (ops.sinCompras === false) grupos.splice(grupos.findIndex(g => g.k === 'comp'), 2);
     if (ops.soloGrupos) return grupos;
