@@ -242,19 +242,19 @@
   function potDiaHtml(vis){
     const d = DIA_UNO(); if (!d || d === 'S/Cal' || state.soloTop || state.query) return '';
     if (window.Potencial && !window.Potencial.listo){
-      return window.Potencial.error ? '' : `<div class="pot-dia cargando"><div class="pot-t"><span>Potencial ${d === TODAY_LBL ? 'de hoy' : 'del ' + DIA_LARGO_[d]}</span></div><div class="esqueleto"></div><div class="esqueleto corto"></div></div>`;
+      return window.Potencial.error ? '' : `<div class="pot-dia cargando"><div class="pot-t"><span>Compras ${d === TODAY_LBL ? 'de hoy' : 'del ' + DIA_LARGO_[d]}</span></div><div class="esqueleto"></div><div class="esqueleto corto"></div></div>`;
     }
     const s = sumaPot(vis); if (!s || !s.pot) return '';
     const P = POT(), a = Math.round(s.ven / s.pot * 100), falta = Math.max(0, s.pot - s.ven), q = P.quedan(d);
-    const ton = a >= 90 ? 'good' : a >= 60 ? 'mid' : 'bad';
+    const ton = a >= 90 ? 'good' : a >= 60 ? 'mid' : 'bad', PR = P.esPromedio && P.esPromedio();
     return `<div class="pot-dia">
-      <div class="pot-t"><span>Potencial ${d === TODAY_LBL ? 'de hoy' : 'del ' + DIA_LARGO_[d]}</span><small>${esc(P.fuente())}</small></div>
+      <div class="pot-t"><span>${PR ? 'Compras' : 'Potencial'} ${d === TODAY_LBL ? 'de hoy' : 'del ' + DIA_LARGO_[d]}</span><small>${esc(P.fuente())}</small></div>
       <div class="pot-nums">
-        <div><small>Pueden comprar en ${esc(P.mes())}</small><b>${gsN(s.pot)}</b></div>
-        <div><small>Ya compraron</small><b>${gsN(s.ven)}</b></div>
+        <div><small>${PR ? 'Promedio 3 meses' : 'Pueden comprar en ' + esc(P.mes())}</small><b>${gsN(s.pot)}</b></div>
+        <div><small>${PR ? 'Ya compraron en ' + esc(P.mes()) : 'Ya compraron'}</small><b>${gsN(s.ven)}</b></div>
       </div>
       <div class="pot-bar"><i class="${ton}" style="width:${Math.min(100, a)}%"></i></div>
-      <p class="pot-linea"><b class="${ton}">${a}%</b> del potencial${falta ? ` · faltan <b>${gsN(falta)}</b>` : ' · <b class="good">¡completo!</b>'}${falta && q ? ` <span>(${q === 1 ? 'queda 1 ' + DIA_LARGO_[d] : 'quedan ' + q + ' ' + DIA_LARGO_[d] + (d === 'Sáb' ? 's' : '')} en el mes)</span>` : ''}</p>
+      <p class="pot-linea"><b class="${ton}">${a}%</b> ${PR ? 'del promedio' : 'del potencial'}${falta ? ` · faltan <b>${gsN(falta)}</b>` : ' · <b class="good">¡completo!</b>'}${falta && q ? ` <span>(${q === 1 ? 'queda 1 ' + DIA_LARGO_[d] : 'quedan ' + q + ' ' + DIA_LARGO_[d] + (d === 'Sáb' ? 's' : '')} en el mes)</span>` : ''}</p>
       ${s.sin || s.nunca ? `<div class="pot-ls">${s.sin ? `<button type="button" class="pot-l" data-potl="sin"><span>🛒</span><span><b>${s.sin}</b> ${s.sin === 1 ? 'cliente todavía no compró' : 'clientes todavía no compraron'} este mes</span><i>Ver lista ›</i></button>` : ''}${s.nunca ? `<button type="button" class="pot-l" data-potl="nunca"><span>🚫</span><span><b>${s.nunca}</b> ${s.nunca === 1 ? 'cliente sin historial' : 'clientes sin historial'} de compras</span><i>Ver lista ›</i></button>` : ''}</div>` : ''}
     </div>`;
   }
@@ -303,7 +303,7 @@
     const P = POT(); if (!P || !codigo || !P.tiene(codigo)) return '';
     const p = P.potDe(codigo), s = P.ventaDe(codigo); if (!p && !s) return '';
     const a = p ? Math.min(100, Math.round(s / p * 100)) : 100, ton = s <= 0 ? 'bad' : a >= 90 ? 'good' : a >= 60 ? 'mid' : 'bad';
-    return `<div class="cpot"><span class="cpot-bar"><i class="${ton}" style="width:${s <= 0 ? 0 : Math.max(4, a)}%"></i></span><span class="cpot-txt">Puede <b>${mill(p)}</b> · compró <b class="${s <= 0 ? 'bad' : ''}">${s <= 0 ? 'nada' : mill(s)}</b></span>${p >= P.destacado ? '<span class="cpot-2mm">+2MM</span>' : ''}</div>`;
+    return `<div class="cpot"><span class="cpot-bar"><i class="${ton}" style="width:${s <= 0 ? 0 : Math.max(4, a)}%"></i></span><span class="cpot-txt">${P.esPromedio && P.esPromedio() ? 'Prom. 3M' : 'Puede'} <b>${mill(p)}</b> · ${P.esPromedio && P.esPromedio() ? 'en ' + esc(P.mes().slice(0, 3)) + '.' : 'compró'} <b class="${s <= 0 ? 'bad' : ''}">${s <= 0 ? 'nada' : mill(s)}</b></span>${p >= P.destacado ? '<span class="cpot-2mm">+2MM</span>' : ''}</div>`;
   }
   function rowHtml(c, i){
     const cl = c.cl[i];
