@@ -2834,7 +2834,6 @@ body.modo-jefatura #jefaturaView .vs-head{flex-wrap:wrap; row-gap:10px;}
 .ct.cx{grid-template-columns:minmax(0,1fr); max-width:100%;}
 /* clientes sin compra: tachados en rojo */
 .client.sincompra{box-shadow:inset 3px 0 0 #E0484D;}
-.client.sincompra .cnom{text-decoration:line-through; text-decoration-color:#E0484D; text-decoration-thickness:2px; color:#B4262B;}
 .sc-tag{display:inline-block; margin-right:6px; padding:1px 7px; border-radius:999px; background:#FDE7E7; color:#B4262B; font-size:.68rem; font-weight:800; letter-spacing:.01em;}
 .rz-cli.sin b, .rz-cli.nunca b{text-decoration:line-through; text-decoration-color:#E0484D; text-decoration-thickness:2px; color:#B4262B;}
 .rz-cli em.rz-sh{color:#B4262B; background:#FDE7E7; border:none; padding:3px 8px; border-radius:999px; font-size:.72rem;}
