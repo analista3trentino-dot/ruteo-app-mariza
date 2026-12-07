@@ -17,7 +17,9 @@
   const T = () => (typeof TACTICOS !== 'undefined' ? TACTICOS : null) || {marcas: [], perfiles: []};
   const pmN = pm => String(pm == null ? '' : pm).trim().replace(',', '.');
   const activo = () => T().marcas && T().marcas.length;
-  const habilitado = pm => !!activo() && T().perfiles.indexOf(pmN(pm)) >= 0;
+  // Una marca puede tener sus propios perfiles (perfiles: [...]); si no, valen los generales del mes
+  const aplica = (m, pm) => !pm || (m.perfiles || T().perfiles || []).indexOf(pmN(pm)) >= 0;
+  const habilitado = pm => !!activo() && (T().perfiles.indexOf(pmN(pm)) >= 0 || T().marcas.some(m => m.perfiles && m.perfiles.indexOf(pmN(pm)) >= 0));
   const pct = a => (a.bonif / a.compra * 100);
   const fmtPct = n => n.toFixed(1).replace('.', ',').replace(',0', '') + '%';
   const RU = () => window.RUTEO || {};
@@ -97,6 +99,7 @@
     c.querySelector('[data-x]').onclick = cerrar;
     c.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => vista(b.dataset.tp, hoy));
     vista('marcas', hoy);
+    if (ctx.marca){ const m = lista().find(x => nrm(x.marca) === nrm(ctx.marca)); if (m) elegir(m.i); }
   }
   function vista(k, hoy){
     pes = k; const c = $('tacCapa'); if (!c) return;
@@ -108,13 +111,16 @@
       return;
     }
     if (k === 'pm'){
-      v.innerHTML = `<p class="tac-ayuda">Un cliente tiene táctico solo si su perfil (PM) es uno de estos:</p><div class="tac-pms">${T().perfiles.map(p => `<span class="${ctx.pm && pmN(ctx.pm) === p ? 'on' : ''}">${esc(p)}</span>`).join('')}</div><p class="tac-nota">Valen para todas las acciones del mes. Si el cliente tiene otro PM, no corresponde.</p>`;
+      const pms = ps => ps.map(p => `<span class="${ctx.pm && pmN(ctx.pm) === p ? 'on' : ''}">${esc(p)}</span>`).join('');
+      const propias = L.filter(m => m.perfiles);
+      v.innerHTML = `<p class="tac-ayuda">Un cliente tiene táctico solo si su perfil (PM) es uno de estos:</p><div class="tac-pms">${pms(T().perfiles)}</div><p class="tac-nota">Valen para las acciones del mes. Si el cliente tiene otro PM, no corresponde.</p>` +
+        propias.map(m => `<p class="tac-ayuda tac-ayuda2"><b>${esc(m.nombre || m.marca)}</b> tiene sus propios perfiles: vale <b>solo</b> para estos.</p><div class="tac-pms">${pms(m.perfiles)}</div>`).join('');
       return;
     }
     // Marcas: grilla limpia de logos; al tocar una se abre su detalle
-    const ord = L.slice().sort((a, b) => a.marca.localeCompare(b.marca, 'es'));
+    const ord = L.slice().sort((a, b) => (b.nuevo ? 1 : 0) - (a.nuevo ? 1 : 0) || a.marca.localeCompare(b.marca, 'es'));
     v.innerHTML = `<p class="tac-ayuda">Tocá una marca para ver qué tiene que comprar el cliente y qué se lleva gratis.</p>
-      <div class="tac-grid">${ord.map(m => `<button type="button" class="tac-m" data-tm="${m.i}"><span class="tac-m-l">${logo(m)}</span><span class="tac-m-n">${esc(m.nombre || m.marca)}</span><span class="tac-m-c">${m.acciones.length} ${m.acciones.length === 1 ? 'acción' : 'acciones'}</span></button>`).join('')}</div>`;
+      <div class="tac-grid">${ord.map(m => { const no = ctx.pm && !aplica(m, ctx.pm); return `<button type="button" class="tac-m${m.nuevo ? ' nuevo' : ''}${no ? ' no' : ''}" data-tm="${m.i}">${m.nuevo ? '<span class="tac-nuevo">Nuevo</span>' : ''}<span class="tac-m-l">${logo(m)}</span><span class="tac-m-n">${esc(m.nombre || m.marca)}</span><span class="tac-m-c">${no ? 'No aplica a PM ' + esc(pmN(ctx.pm)) : m.acciones.length + ' ' + (m.acciones.length === 1 ? 'acción' : 'acciones')}</span></button>`; }).join('')}</div>`;
     v.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => elegir(+b.dataset.tm));
   }
   function elegir(i){
@@ -124,7 +130,8 @@
     const ex = $('tacCapa').querySelector('.tac-exp'); if (ex) ex.hidden = true;   // en el detalle se va la explicación: queda más limpio
     v.innerHTML = `<button type="button" class="tac-volver" data-vm>‹ Todas las marcas</button>
       <div class="tac-det">
-        <div class="tac-det-cab"><span class="tac-det-l">${logo(m)}</span><div><h3>${esc(m.nombre || m.marca)}</h3><p>${m.acciones.length} ${m.acciones.length === 1 ? 'acción' : 'acciones'}${m.canasta ? ' · 🎄 canasta' : ''}${m.foco ? ' · ★ foco' : ''}</p></div></div>
+        <div class="tac-det-cab"><span class="tac-det-l">${logo(m)}</span><div><h3>${esc(m.nombre || m.marca)}${m.nuevo ? ' <span class="tac-nuevo en">Nuevo</span>' : ''}</h3><p>${m.acciones.length} ${m.acciones.length === 1 ? 'acción' : 'acciones'}${m.canasta ? ' · 🎄 canasta' : ''}${m.foco ? ' · ★ foco' : ''}</p></div></div>
+        ${m.perfiles ? `<div class="tac-solo${ctx.pm && !aplica(m, ctx.pm) ? ' no' : ''}"><small>${ctx.pm && !aplica(m, ctx.pm) ? `No aplica a este cliente (PM ${esc(pmN(ctx.pm))}). Vale solo para estos perfiles:` : 'Vale solo para estos perfiles (PM):'}</small><div class="tac-pms">${m.perfiles.map(p => `<span class="${ctx.pm && pmN(ctx.pm) === p ? 'on' : ''}">${esc(p)}</span>`).join('')}</div></div>` : ''}
         ${m.acciones.map(a => `<article class="tac-ac">
           <div class="tac-ac-top"><span class="tac-ac-cod">Código de acción <b>${esc(a.accion)}</b></span></div>
           <div class="tac-ac-f">
