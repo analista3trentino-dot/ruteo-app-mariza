@@ -717,7 +717,7 @@
     'Hoy, más presencia en cada góndola.', 'Ser puntual también es vender.', 'Cuidá a tus clientes y ellos cuidan tus ventas.',
     'Hacelo bien, aunque nadie esté mirando.', 'Lo que no se ofrece, no se vende.', 'Una buena pregunta vale más que mil argumentos.',
     'Hoy vas a sorprender a alguien. ¡Dale!', 'La energía con la que arrancás marca el día.', 'Mejor que ayer: ese es el plan de hoy.',
-    'Que nadie se quede sin su visita hoy.', 'El precio importa; la atención, más.', 'El esfuerzo de hoy es el resultado de mañana.',
+    'Que nadie se quede sin su visita hoy.', 'Cada visita bien hecha suma al resultado del mes.', 'El esfuerzo de hoy es el resultado de mañana.',
     'Detalles que venden: precio visible y góndola llena.', 'Hoy cerramos con algo más que ayer.', 'Equipo que se apoya, equipo que gana.',
     'Tu cliente recuerda cómo lo hiciste sentir.', 'No hay día flojo para un buen vendedor.', 'Cada visita es una oportunidad de aprender.',
     'Vendé con ganas, que se contagia.', 'Hoy es un día ideal para ampliar el surtido.', 'El cliente fiel se construye con cumplimiento.',
