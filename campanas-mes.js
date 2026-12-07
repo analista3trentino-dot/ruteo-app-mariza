@@ -83,11 +83,23 @@ const MARCAS_POTENCIALES = {
 //  Solo para clientes con PERFIL (PM) habilitado: en la Ruta les aparece "🎯 Táctico".
 //  Cada acción: comprando "compra" recibe "bonif" sin cargo (en cajas o unidades).
 //  Para el mes que viene: cambiar "mes", los "perfiles" y las "marcas".
+//  Opcional por marca:
+//    nuevo: true            → sale primero, con el sello NUEVO
+//    perfiles: ["13.2", …]  → esa marca vale SOLO para esos perfiles (si no, valen los de arriba)
 // =====================================================================
 const TACTICOS = {
   mes: "Noviembre",
   perfiles: ["12.1","12.2","13.1","13.2","13.5","13.8","13.9","17.1","17.9","21.1","21.2","21.3","21.9","22.4","22.8","23.1","25.5","25.8"],
   marcas: [
+    { marca: "Colosal", nombre: "COLOSAL Sal", logo: "imagenes/colosal-logo.webp", nuevo: true,
+      perfiles: ["13.2","13.5","13.8","13.9","21.1","21.2","21.3","21.9","23.1"], acciones: [
+      { accion: "6571", cod: "15397", productos: ["15397 Sal sachet fina - und 500 g"], compra: 18, bonif: 2, unidad: "und", nota: "La bonificación se entrega del mismo producto comprado" },
+      { accion: "6572", cod: "15399", productos: ["15399 Sal sachet entrefina - und 1000 g"], compra: 18, bonif: 2, unidad: "und", nota: "La bonificación se entrega del mismo producto comprado" },
+      { accion: "6573", cod: "15398", productos: ["15398 Sal sachet gruesa - und 1000 g"], compra: 18, bonif: 2, unidad: "und", nota: "La bonificación se entrega del mismo producto comprado" },
+      { accion: "6574", cod: "15410", productos: ["15410 Sal condimentada doypack entrefina barbacoa c/ picante - und 250 g"], compra: 9, bonif: 1, unidad: "und", nota: "La bonificación se entrega del mismo producto comprado" },
+      { accion: "6576", cod: "15412", productos: ["15412 Sal condimentada doypack entrefina pimienta blanca c/ limón - und 250 g"], compra: 9, bonif: 1, unidad: "und", nota: "La bonificación se entrega del mismo producto comprado" },
+      { accion: "6577", cod: "15413", productos: ["15413 Sal condimentada doypack fina c/ ajo - und 250 g"], compra: 9, bonif: 1, unidad: "und", nota: "La bonificación se entrega del mismo producto comprado" },
+      { accion: "6578", cod: "15411", productos: ["15411 Sal condimentada doypack entrefina c/ chimichurri - und 250 g"], compra: 9, bonif: 1, unidad: "und", nota: "La bonificación se entrega del mismo producto comprado" } ] },
     { marca: "Bluf", acciones: [
       { accion: "6433", cod: "3185", productos: ["3185 Papel hig. simple neutro 30m 4 und", "3184 Papel hig. simple perfumado 30m 4 und", "3187 Papel hig. simple neutro 30m 8 und", "3186 Papel hig. simple perfumado 30m 8 und"], compra: 30, bonif: 1, unidad: "cajas", nota: "Surtido entre los 4 códigos" },
       { accion: "6434", cod: "3185", productos: ["3185 Papel hig. simple neutro 30m 4 und", "3184 Papel hig. simple perfumado 30m 4 und", "3187 Papel hig. simple neutro 30m 8 und", "3186 Papel hig. simple perfumado 30m 8 und"], compra: 100, bonif: 5, unidad: "cajas", nota: "Surtido entre los 4 códigos" } ] },
@@ -172,4 +184,32 @@ const VENDEDOR_SEMANA = {
     { valor: "18",     texto: "Clientes" },
     { valor: "92%",    texto: "Ruta" }
   ]
+};
+
+// =====================================================================
+//  ANUNCIO IMPORTANTE (tarjeta en la portada, la pantalla de bienvenida)
+// ---------------------------------------------------------------------
+//  Se muestra sola entre "desde" y "hasta" (inclusive). Para sacarla antes: activo: false.
+//  Para otro anuncio: cambiá textos, imágenes, fechas y el id.
+//  catalogo: página del catálogo que abre el botón "Ver en el catálogo".
+//  tacticos: marca de TACTICOS que abre el botón "Ver tácticos".
+// =====================================================================
+const ANUNCIO = {
+  id: "colosal-dic-2026",
+  activo: true,
+  desde: "2026-12-07",
+  hasta: "2026-12-31",
+  etiqueta: "Nuevo",
+  antetitulo: "Lanzamiento · Diciembre",   // línea chica arriba del título
+  titulo: "Sal COLOSAL",
+  destacado: "COLOSAL",                    // palabra del título en dorado
+  texto: "Llegaron 21 productos: sachet, doypack, saleros, condimentadas y pote flip.",
+  logo: "imagenes/colosal-logo.webp",
+  imagen: { src: "imagenes/colosal-productos.webp", w: 2896, h: 390 },
+  datos: [
+    { valor: "21", texto: "productos" },
+    { valor: "7", texto: "tácticos" }
+  ],
+  catalogo: 78,
+  tacticos: "Colosal"
 };
