@@ -22,6 +22,7 @@
     n = String(n).toLowerCase();
     if (/stock|existencia/.test(n)) return 'stock';
     if (/\.pdf$/.test(n)) return 'stock';
+    if (/prom_?3m|promedio/.test(n)) return 'promedio';
     if (/potencial/.test(n)) return 'potencial';
     if (/ruteo/.test(n)) return 'ruteo';
     if (/latitud|longitud|gps/.test(n)) return 'gps';
@@ -213,6 +214,7 @@
       else if (tiene('desc visita') && con(/subcliente/) && con(/vendedor/)) t = 'ruteo';
       else if (tiene('latitud') && tiene('longitud')) t = 'gps';
       else if (tiene('pm') && tiene('lp') && con(/subcliente/)) t = 'padron';
+      else if (con(/^promedio 3 ?m/)) t = 'promedio';
       else if (con(/subcliente/) && (tiene('ventas', 'venta') || con(/^ventas /))) t = 'ventas';
       else if (tiene('cod articulo') && con(/precio/)) t = 'precios';
       else if ((tiene('codigo') || tiene('cod articulo')) && con(/^cant|^stock|existencia|^saldo/)) t = 'stock';
