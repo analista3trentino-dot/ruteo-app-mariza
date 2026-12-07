@@ -551,8 +551,8 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       {k: 'temp', ic: '🏃', t: `Salieron temprano (antes de las ${HORA_SALIDA_MINIMA})`, tono: 'mid', vacio: 'Nadie salió temprano', items: G.temp},
       {k: 'inc', ic: '🚶', t: `No completaron la ruta (menos del ${RUTA_MINIMA}%)`, tono: 'mid', vacio: 'Todos completaron la ruta', items: G.inc},
       {k: 'sinm', ic: '📵', t: 'No marcaron visitas', tono: 'bad', vacio: 'Todos marcaron', items: G.sinm},
-      {k: 'comp', ic: '🛒', t: `Todavía no compraron en ${window.Potencial && window.Potencial.listo ? window.Potencial.mes() : 'el mes'} (semana completa, por día)`, tono: 'info', vacio: S ? '¡Todos compraron!' : 'Cargando potencial…', items: G.comp},
-      {k: 'nunca', ic: '🚫', t: 'Clientes sin historial de compras', tono: 'info', vacio: S ? 'Ninguno' : 'Cargando potencial…', items: G.nunca}
+      {k: 'comp', ic: '🛒', t: `Todavía no compraron en ${window.Potencial && window.Potencial.listo ? window.Potencial.mes() : 'el mes'} (semana completa, por día)`, tono: 'info', vacio: S ? '¡Todos compraron!' : 'Cargando compras…', items: G.comp},
+      {k: 'nunca', ic: '🚫', t: 'Clientes sin historial de compras', tono: 'info', vacio: S ? 'Ninguno' : 'Cargando compras…', items: G.nunca}
     ];
     // Sin potencial (apagado en potencial.js) no hay datos de compras: se ocultan esas dos listas
     if (!window.Potencial) for (let i = grupos.length - 1; i >= 0; i--) if (grupos[i].k === 'comp' || grupos[i].k === 'nunca') grupos.splice(i, 1);
