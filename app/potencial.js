@@ -1,10 +1,13 @@
 // =====================================================================
-//  POTENCIAL DE RUTA (se ve en la pestaña Ruta)
+//  PROMEDIO 3 MESES Y COMPRAS DEL MES (se ve en la pestaña Ruta)
 // ---------------------------------------------------------------------
-//  En cada cliente aparece cuánto puede comprar en el mes (potencial)
-//  y cuánto ya compró. Arriba de la lista, el resumen del día elegido.
+//  En cada cliente aparece su promedio de compra de los últimos 3 meses
+//  y cuánto ya compró en el mes. Arriba de la lista, el resumen del día.
 //
 //  CÓMO ACTUALIZAR:
+//   - Subí a GitHub el Excel "Avance ... Prom3M" (hoja AVANCE, tabla
+//     "Avance por cliente"). Siempre se usa el más nuevo.
+//   - Si USAR_SOLO_PROMEDIO es false y no hay ese Excel, se usa el de potencial:
 //   - Potencial: subí a GitHub el Excel "Potencial de Ruta de Venta"
 //     (con la hoja "Datos": Subcliente, Potencial y los meses).
 //   - Lo que ya compró sale del Excel de ventas que subís cada día.
@@ -13,9 +16,10 @@
 
 const POTENCIAL_MINIMO_DESTACADO = 2000000;   // clientes "+2MM"
 
-// Apagado a pedido (07/12) hasta que llegue el Excel de potencial nuevo.
-// Para volver a mostrarlo: cambiar false por true.
-const POTENCIAL_ACTIVO = false;
+// Encendido el 07/12 con el promedio de 3 meses. Para apagarlo: cambiar true por false.
+const POTENCIAL_ACTIVO = true;
+// true: solo se usa el Excel de promedio 3 meses (el de potencial viejo queda sin usar)
+const USAR_SOLO_PROMEDIO = true;
 
 
 // ---------------------------------------------------------------------
@@ -98,6 +102,32 @@ const POTENCIAL_ACTIVO = false;
     }
     return (conValores || Object.keys(out.hist).length) ? out : null;
   }
+  // --- Excel "Avance ... Prom3M": hoja AVANCE, tabla por cliente (Cliente, Promedio 3M y el mes en curso) ---
+  function leerPromedio(XLSX, buf, codigos){
+    let wb = XLSX.read(buf, {type: 'array', bookSheets: true});
+    const hA = wb.SheetNames.find(n => /avance/i.test(n)) || wb.SheetNames[0];
+    wb = XLSX.read(buf, {type: 'array', sheets: [hA], cellDates: true});
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[hA], {header: 1, raw: true, defval: null, blankrows: false});
+    const out = {mes: null, por: {}, hist: {}, hist2: {}, meses: {}, prom: true, corte: null};
+    rows.slice(0, 15).forEach(r => { if (r && /fecha de corte/.test(norm(r[0])) && r[1] != null){ const d = r[1] instanceof Date ? r[1] : new Date(r[1]); if (!isNaN(d)) out.corte = d.toISOString().slice(0, 10); } });
+    for (let i = 0; i < rows.length; i++){
+      const h = (rows[i] || []).map(norm);
+      const cC = h.indexOf('cliente'), cP = h.findIndex(x => /^promedio 3 ?m/.test(x));
+      if (cC < 0 || cP < 0) continue;
+      const cM = cP + 1, m = MES_I(h[cM]); if (m < 0) continue;
+      out.mes = m;
+      for (let k = i + 1; k < rows.length; k++){
+        const r = rows[k]; if (!r) continue;
+        const mm = String(r[cC] == null ? '' : r[cC]).match(CODE_RX); if (!mm) continue;
+        const c = mm[1] + '-' + mm[2]; if (codigos && !codigos.has(c)) continue;
+        const p = typeof r[cP] === 'number' ? Math.max(0, r[cP]) : 0, v = typeof r[cM] === 'number' ? Math.max(0, r[cM]) : 0;
+        const o = out.por[c]; if (o){ o[0] += p; o[1] += v; } else out.por[c] = [p, v];
+      }
+      break;
+    }
+    return out.mes !== null && Object.keys(out.por).length ? out : null;
+  }
+
   // --- Ventas del mes por cliente (Excel de ventas diario) ---
   function leerVentas(XLSX, buf){
     const wb = window.abrirLibro ? window.abrirLibro(XLSX, buf) : XLSX.read(buf, {type: 'array'});
@@ -128,11 +158,19 @@ const POTENCIAL_ACTIVO = false;
     const XLSX = await window.cargarExcelLib();
     const RU = window.RUTEO;
     const codigos = new Set(); ALIAS = {}; RU.carteras.forEach(c => c.cl.forEach(cl => { if (cl[6]) codigos.add(cl[6]); if (cl[9]){ codigos.add(cl[9]); ALIAS[cl[6]] = cl[9]; } }));
-    const [fp] = await window.Archivos.buscar('potencial', 1);
-    if (!fp) throw new Error('sin-potencial');
-    const kP = 'ruteoTR1_pot4_' + fp.sha;
-    POT = leerC(kP);
-    if (!POT){ POT = leerPotencial(XLSX, await window.Archivos.bajar(fp), codigos); if (!POT) throw new Error('El Excel de potencial no tiene las columnas Subcliente y Potencial'); guardarC(kP, POT); }
+    // Primero el Excel de promedio 3 meses; si no hay, el de potencial
+    let [fp] = await window.Archivos.buscar('promedio', 1), kP;
+    if (fp){
+      kP = 'ruteoTR1_prom1_' + fp.sha; POT = leerC(kP);
+      if (!POT){ POT = leerPromedio(XLSX, await window.Archivos.bajar(fp), codigos); if (!POT) throw new Error('El Excel de promedio no tiene la tabla por cliente'); guardarC(kP, POT); }
+    } else {
+      if (USAR_SOLO_PROMEDIO) throw new Error('sin-promedio');   // sin el Excel de promedio no se muestra nada
+      [fp] = await window.Archivos.buscar('potencial', 1);
+      if (!fp) throw new Error('sin-potencial');
+      kP = 'ruteoTR1_pot4_' + fp.sha;
+      POT = leerC(kP);
+      if (!POT){ POT = leerPotencial(XLSX, await window.Archivos.bajar(fp), codigos); if (!POT) throw new Error('El Excel de potencial no tiene las columnas Subcliente y Potencial'); guardarC(kP, POT); }
+    }
     fPot = fp.fecha;
     VEN = null; fVen = null;
     try {
@@ -184,13 +222,14 @@ const POTENCIAL_ACTIVO = false;
     mes: () => MESES[mesVenta()] || '',
     fuente: () => {
       const f = d => { const x = d instanceof Date ? d : new Date(d); return d && !isNaN(x) ? x.toLocaleDateString('es-PY', {day: 'numeric', month: 'short'}) : '—'; };
-      const base = usaVentas() ? 'Compras al ' + f(fVen) : rodar() ? 'Mes nuevo' : 'Compras de ' + (MESES[POT.mes] || '—') + ' al ' + f(fPot);
+      const base = usaVentas() ? 'Compras al ' + f(fVen) : rodar() ? 'Mes nuevo' : 'Compras de ' + (MESES[POT.mes] || '—') + ' al ' + f(POT.corte ? new Date(POT.corte + 'T12:00:00') : fPot);
       const v = sumaVisitas() && VM();
       return v && v.hasta ? base + ' + pedidos en visitas hasta el ' + f(new Date(v.hasta + 'T12:00:00')) : base;
     },
     // sin historial: está en el ruteo pero no figura en el Excel de potencial (ninguna compra registrada) ni compró este mes
     sinHistorial: c => P.listo && !!c && !(desde(POT.por, c) || desde(POT.hist || {}, c) || desde(POT.hist2 || {}, c)) && !(Math.max(0, ventaDeTotal(c)) > 0),
     mesNuevo: () => P.listo && rodar() && !usaVentas(),
+    esPromedio: () => !!(POT && POT.prom),   // true: el número del cliente es su promedio de 3 meses
     quedan,
     destacado: POTENCIAL_MINIMO_DESTACADO
   };
