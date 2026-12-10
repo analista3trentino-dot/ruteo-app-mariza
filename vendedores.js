@@ -28,7 +28,7 @@ const VENDEDORES = {
   "TR1338": "ERIKSON SAMANIEGO",                    // RV. SAN LORENZO
 
   // ---------- TR15 Itauguá ----------
-  "TR1531": "ERIK YEGRS",                           // RV. VILLETA-GUARAMBARE
+  "TR1531": "VACANTE",                           // RV. VILLETA-GUARAMBARE
   "TR1532": "SERGIO BENITEZ",                       // RV. YPANE
   "TR1533": "MIGUELA AGUILERA",                      // VD. ZONAL J.A SALDIVAR
   "TR1534": "FRANCISCO LEIVA",                      // RV. ITA
