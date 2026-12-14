@@ -1,6 +1,6 @@
 
 const SUPERVISORES = {
-  "TR12": "MARIZA NATHALI",                    // ST. MAY. AYGAS
+  "TR12": "VACANTE",                    // ST. MAY. AYGAS
   "TR13": "FELIX SEGOVIA",              // ST. GAS CENTRO
   "TR15": "ANGEL MARTINEZ",                    // ST. GAS ITAUGUA/ITA
   "TR16": "DIEGO GARCIA",               // ST. CAACUPE
@@ -15,8 +15,8 @@ const VENDEDORES = {
   "TR1201": "VACANTE",                      // ST. LICITACIONES-NANAWA
   "TR1231": "MIGUEL MANCUELLO",                         // RV. ABASTO
   "TR1232": "SANDRA ARCE",                      // RV. MERCADO 4
-  "TR1233": "RAMONA BENITEZ",                       // RV. MERCADO SAN LORENZO
-  "TR1234": "YOHANA PALACIOS",                      // RV. CENTRO/MERCADO LUQUE
+  "TR1233": "VACANTE",                       // RV. MERCADO SAN LORENZO
+  "TR1234": "VACANTE",                      // RV. CENTRO/MERCADO LUQUE
 
   // ---------- TR13 Centro ----------
   "TR1331": "KEVIN PERALTA",                        // RV. ASU-LAMBARE
@@ -49,7 +49,7 @@ const VENDEDORES = {
   // ---------- TR17 Norte ----------
   "TM2312": "ELVA PALACIOS",                        // PV. LIMPIO
   "TR1731": "NATALIA CARDENAS",                       // RV. MRA
-  "TR1732": "KEVIN MONGES",                         // RV.  LIMPIO
+  "TR1732": "VACANTE",                         // RV.  LIMPIO
   "TR1733": "VACANTE",                      // RV. EMBOSCADA
   "TR1734": "JOSEFINA ACOSTA",                      // RV. ARROYOS ESTEROS
   "TR1735": "VACANTE",                    // RV. VILLA HAYES/REMAN.
