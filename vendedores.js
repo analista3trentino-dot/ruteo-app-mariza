@@ -35,7 +35,7 @@ const VENDEDORES = {
   "TR1535": "ANGEL DIAZ",                      // VD. YPACARAI
   "TR1536": "MARIA ROMERO",                         // VD. ITAUGUA
   "TR1537": "TOBIAS MARTINEZ",                         // RV. CAPIATA
-  "TR1538": "VACANTE",                      // VD. AREGUA-LUQUE
+  "TR1538": "JOHANA TURQUIN",                      // VD. AREGUA-LUQUE
 
   // ---------- TR16 Caacupé ----------
   "TR1621": "LORENA MENDEZ",                        // PV. SUPER CAACUPE
@@ -52,7 +52,7 @@ const VENDEDORES = {
   "TR1732": "VACANTE",                         // RV.  LIMPIO
   "TR1733": "VACANTE",                      // RV. EMBOSCADA
   "TR1734": "JOSEFINA ACOSTA",                      // RV. ARROYOS ESTEROS
-  "TR1735": "VACANTE",                    // RV. VILLA HAYES/REMAN.
+  "TR1735": "DEISY FLORENTIN",                    // RV. VILLA HAYES/REMAN.
   "TR1737": "RODRIGO ARGUELLO",                        // RV. BENJAMIN ACEVAL
 
   // ---------- TR18-19 Paraguarí ----------
