@@ -107,7 +107,7 @@
     c.querySelectorAll('[data-tp]').forEach(b => b.classList.toggle('on', b.dataset.tp === k));
     const v = $('tacVista'), L = lista(), r = RU();
     if (k === 'hoy'){
-      v.innerHTML = `<p class="tac-ayuda">Clientes de tu ruta de hoy que pueden aprovechar los tácticos:</p><div class="tac-lista">${hoy.map(y => `<div class="tac-cli"><span>🎯</span><div><b>${esc(nom(y.cl[2]))}</b><small>PM ${esc(pmN(y.cl[8]))}${y.cl._top ? ' · ★ top' : ''}${r.modo !== 'vendedor' ? ' · ' + esc(y.c.vc) : ''}</small></div></div>`).join('')}</div>`;
+      v.innerHTML = `<p class="tac-ayuda">Clientes de tu ruta de hoy que pueden aprovechar los tácticos:</p><div class="tac-lista">${hoy.map(y => `<div class="tac-cli"><span>🎯</span><div><b>${esc(nom(y.cl[2]))}</b><small>PM ${esc(pmN(y.cl[8]))}${y.cl._top ? ' · ★ top' : ''}${r.modo !== 'vendedor' ? ' · ' + esc(y.c.vc) : ''}${window.Ultima && window.Ultima.txt(y.cl[6], y.cl[9]) ? ' · ' + esc(window.Ultima.txt(y.cl[6], y.cl[9])) : ''}</small></div></div>`).join('')}</div>`;
       return;
     }
     if (k === 'pm'){

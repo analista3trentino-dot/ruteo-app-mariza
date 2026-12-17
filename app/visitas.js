@@ -323,7 +323,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
   const meses = () => [...new Set(DATES.map(d => d.slice(0, 7)))];
 
   function filaCliente(cl, der, cls, emp){
-    return `<div class="vs-cli"><div class="vs-cli-n">${esc(cl[2])}${cl[6] ? ` <span class="ccode">${esc(cl[6])}</span>` : ''}${cl._top ? ' <span class="vs-top">★ top</span>' : ''}${emp && emp.includes('A') ? ` <span class="vs-apolo">${emp.includes('T') ? 'Trentino + Apolo' : 'Apolo'}</span>` : ''}</div>${der ? `<span class="vs-h ${cls || ''}">${esc(der)}</span>` : ''}</div>`;
+    return `<div class="vs-cli"><div class="vs-cli-n">${esc(cl[2])}${cl[6] ? ` <span class="ccode">${esc(cl[6])}</span>` : ''}${cl._top ? ' <span class="vs-top">★ top</span>' : ''}${emp && emp.includes('A') ? ` <span class="vs-apolo">${emp.includes('T') ? 'Trentino + Apolo' : 'Apolo'}</span>` : ''}${window.Ultima && window.Ultima.txt(cl[6], cl[9]) ? `<small class="vs-uc">${esc(window.Ultima.txt(cl[6], cl[9]).replace('últ.', 'Últ.'))}</small>` : ''}</div>${der ? `<span class="vs-h ${cls || ''}">${esc(der)}</span>` : ''}</div>`;
   }
   // Horas de un vendedor en un día: jornada (primera a última marcación) y tiempo dentro de clientes
   const aMin = h => { const m = String(h || '').match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
@@ -552,7 +552,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       {k: 'inc', ic: '🚶', t: `No completaron la ruta (menos del ${RUTA_MINIMA}%)`, tono: 'mid', vacio: 'Todos completaron la ruta', items: G.inc},
       {k: 'sinm', ic: '📵', t: 'No marcaron visitas', tono: 'bad', vacio: 'Todos marcaron', items: G.sinm},
       {k: 'comp', ic: '🛒', t: `Todavía no compraron en ${window.Potencial && window.Potencial.listo ? window.Potencial.mes() : 'el mes'} (semana completa, por día)`, tono: 'info', vacio: S ? '¡Todos compraron!' : 'Cargando compras…', items: G.comp},
-      {k: 'nunca', ic: '🚫', t: 'Clientes sin historial de compras', tono: 'info', vacio: S ? 'Ninguno' : 'Cargando compras…', items: G.nunca}
+      {k: 'nunca', ic: '🚫', t: 'Clientes sin compras recientes', tono: 'info', vacio: S ? 'Ninguno' : 'Cargando compras…', items: G.nunca}
     ];
     // Sin potencial (apagado en potencial.js) no hay datos de compras: se ocultan esas dos listas
     if (!window.Potencial) for (let i = grupos.length - 1; i >= 0; i--) if (grupos[i].k === 'comp' || grupos[i].k === 'nunca') grupos.splice(i, 1);
@@ -567,7 +567,7 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       setTimeout(() => { const el = document.querySelector('#visitasView .vs-v.open'); if (el) el.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 80); return; }
     const c = RU.carteras.find(x => x.vc === vc); if (!c || !window.Resumen) return;
     const S = window.Resumen.sinCompra([c]); if (!S) return;
-    window.Resumen.abrirLista(S, k === 'sn' ? 'nunca' : 'sin', (k === 'sn' ? 'Sin historial · ' : 'No compraron · ') + nomT(c), false);
+    window.Resumen.abrirLista(S, k === 'sn' ? 'nunca' : 'sin', (k === 'sn' ? 'Sin compras recientes · ' : 'No compraron · ') + nomT(c), false);
   }
 
   function barraArchivo(){
@@ -611,11 +611,11 @@ const ARCHIVO_VISITAS = 'datos/visitas.xlsx';   // respaldo: si no hay carpeta, 
       if (estado !== 'ok') return null;
       const mes = HOYV.slice(0, 7);
       if (VMES && VMES.n === DATES.length && VMES.mes === mes) return VMES;
-      const por = {}, RU = window.RUTEO, suma = (code, dias) => { if (!code) return; dias.forEach((x, d) => { if (d.startsWith(mes) && x[3]) por[code] = (por[code] || 0) + x[3]; }); };
+      const por = {}, ult = {}, RU = window.RUTEO, suma = (code, dias) => { if (!code) return; dias.forEach((x, d) => { if (!(x[3] > 0)) return; if (!ult[code] || d > ult[code][0]) ult[code] = [d, x[3]]; if (d.startsWith(mes)) por[code] = (por[code] || 0) + x[3]; }); };
       porCartera.forEach((m, vc) => { const c = RU.carteras.find(x => x.vc === vc); if (c) m.forEach((dias, i) => suma(c.cl[i] && c.cl[i][6], dias)); });
       fuera.forEach(m => m.forEach(o => suma(o.code, o.dias)));
       const ds = DATES.filter(d => d.startsWith(mes));
-      VMES = {por, hasta: ds[ds.length - 1] || '', n: DATES.length, mes};
+      VMES = {por, ult, hasta: ds[ds.length - 1] || '', n: DATES.length, mes};
       return VMES;
     },
     // Resumen del día anterior (para la pantalla principal)

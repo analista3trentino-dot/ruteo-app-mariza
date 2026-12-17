@@ -161,8 +161,9 @@ const USAR_SOLO_PROMEDIO = true;
     // Primero el Excel de promedio 3 meses; si no hay, el de potencial
     let [fp] = await window.Archivos.buscar('promedio', 1), kP;
     if (fp){
-      kP = 'ruteoTR1_prom1_' + fp.sha; POT = leerC(kP);
-      if (!POT){ POT = leerPromedio(XLSX, await window.Archivos.bajar(fp), codigos); if (!POT) throw new Error('El Excel de promedio no tiene la tabla por cliente'); guardarC(kP, POT); }
+      kP = 'ruteoTR1_prom2_' + fp.sha;   // se guardan todos los clientes del Excel (antes solo los del ruteo de ese día, y los nuevos salían "sin historial")
+      POT = leerC(kP);
+      if (!POT){ POT = leerPromedio(XLSX, await window.Archivos.bajar(fp), null); if (!POT) throw new Error('El Excel de promedio no tiene la tabla por cliente'); guardarC(kP, POT); }
     } else {
       if (USAR_SOLO_PROMEDIO) throw new Error('sin-promedio');   // sin el Excel de promedio no se muestra nada
       [fp] = await window.Archivos.buscar('potencial', 1);
@@ -182,6 +183,8 @@ const USAR_SOLO_PROMEDIO = true;
         fVen = fv.fecha;
       }
     } catch(e){ VEN = null; }
+    // Última compra y lo facturado del mes (base por día)
+    try { if (window.Ultima) await Promise.race([window.Ultima.cargar(), new Promise(ok => setTimeout(ok, 8000))]); } catch(e){}
     // También se suman los pedidos de las visitas de este mes (Excel diario de marcaciones), así lo comprado queda al día
     try { if (window.Visitas && window.Visitas.asegurar) await Promise.race([window.Visitas.asegurar(), new Promise(ok => setTimeout(ok, 12000))]); } catch(e){}
   }
@@ -199,7 +202,8 @@ const USAR_SOLO_PROMEDIO = true;
   // Pedidos en visitas de este mes (sirve cuando el Excel de potencial o de ventas quedó viejo)
   const VM = () => window.Visitas && window.Visitas.ventasMes ? window.Visitas.ventasMes() : null;
   const sumaVisitas = () => mesVenta() === MES_HOY && !(usaVentas() && fVen && (new Date() - fVen) < 36e5 * 30);
-  const ventaDeTotal = c => { const b = ventaDe(c); if (!sumaVisitas()) return b; const v = VM(); if (!v) return b; return Math.max(b, v.por[c] || (ALIAS[c] && v.por[ALIAS[c]]) || 0); };
+  const facturado = c => mesVenta() === MES_HOY && window.Ultima ? window.Ultima.mes(c, ALIAS[c]) : 0;
+  const ventaDeTotal = c => { const b = Math.max(ventaDe(c), facturado(c)); if (!sumaVisitas()) return b; const v = VM(); if (!v) return b; return Math.max(b, v.por[c] || (ALIAS[c] && v.por[ALIAS[c]]) || 0); };
   const potDe = c => ((rodar() && desde(POT.hist2 || {}, c)) || desde(POT.por, c) || desde(POT.hist || {}, c) || [0, 0])[0];
 
   // Cuántos días de ese tipo (ej. lunes) quedan en el mes, contando hoy
@@ -222,9 +226,10 @@ const USAR_SOLO_PROMEDIO = true;
     mes: () => MESES[mesVenta()] || '',
     fuente: () => {
       const f = d => { const x = d instanceof Date ? d : new Date(d); return d && !isNaN(x) ? x.toLocaleDateString('es-PY', {day: 'numeric', month: 'short'}) : '—'; };
+      const U = mesVenta() === MES_HOY && window.Ultima && window.Ultima.mes && window.Ultima.hasta && new Date(window.Ultima.hasta + 'T12:00:00').getMonth() === MES_HOY ? ' + facturado al ' + f(new Date(window.Ultima.hasta + 'T12:00:00')) : '';
       const base = usaVentas() ? 'Compras al ' + f(fVen) : rodar() ? 'Mes nuevo' : 'Compras de ' + (MESES[POT.mes] || '—') + ' al ' + f(POT.corte ? new Date(POT.corte + 'T12:00:00') : fPot);
       const v = sumaVisitas() && VM();
-      return v && v.hasta ? base + ' + pedidos en visitas hasta el ' + f(new Date(v.hasta + 'T12:00:00')) : base;
+      return v && v.hasta ? base + U + ' + pedidos en visitas hasta el ' + f(new Date(v.hasta + 'T12:00:00')) : base + U;
     },
     // sin historial: está en el ruteo pero no figura en el Excel de potencial (ninguna compra registrada) ni compró este mes
     sinHistorial: c => P.listo && !!c && !(desde(POT.por, c) || desde(POT.hist || {}, c) || desde(POT.hist2 || {}, c)) && !(Math.max(0, ventaDeTotal(c)) > 0),

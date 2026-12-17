@@ -146,7 +146,7 @@
     box.innerHTML = `<div class="tf-hoja" role="dialog" aria-modal="true" aria-label="Ficha del cliente top">
       <div class="tf-cab"><div class="tf-in">
         <div class="tf-fila"><button type="button" class="tf-x" data-cerrar aria-label="Volver"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="15 6 9 12 15 18"/></svg></button>
-          <div class="tf-t"><b>${esc(cl[2])}</b><small>${esc(cl[6])}${cl[9] ? ' · venta ' + esc(cl[9]) : ''} · PM ${esc(cl[8])} · compró ${mill(A.d.t || 0)} (${esc(MF.fecha)})</small></div>${anillo(A.cob)}</div>
+          <div class="tf-t"><b>${esc(cl[2])}</b><small>${esc(cl[6])}${cl[9] ? ' · venta ' + esc(cl[9]) : ''} · PM ${esc(cl[8])} · compró ${mill(A.d.t || 0)} (${esc(MF.fecha)})${window.Ultima && window.Ultima.txt(cl[6], cl[9]) ? ' · ' + esc(window.Ultima.txt(cl[6], cl[9])) : ''}</small></div>${anillo(A.cob)}</div>
         <div class="tf-tabs${F.vend ? ' uno' : ''}" role="tablist" id="tfTabs"></div>
       </div></div>
       <div class="tf-cuerpo"><div class="tf-in" id="tfCuerpo"></div></div>

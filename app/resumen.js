@@ -70,6 +70,7 @@ const VISITAS_MINIMAS_SUPERVISOR = 6;      // supervisores: menos visitas que es
     carts.forEach(c => c.cl.forEach((cl, i) => {
       if (filtro && !filtro(c, i, cl)) return;
       const k = cl[6]; if (!k || vistos.has(k)) return; vistos.add(k);
+      if (P.sinHistorial(k) && window.Ultima && window.Ultima.reciente(k, cl[9])){ sin.push({cl, c, p: 0}); return; }
       if (P.sinHistorial(k)){ nunca.push({cl, c}); return; }   // nunca compró (no figura en el historial)
       if (!P.tiene(k) || P.ventaDe(k) > 0 || !(P.potDe(k) > 0)) return;
       sin.push({cl, c, p: P.potDe(k)});
@@ -83,15 +84,17 @@ const VISITAS_MINIMAS_SUPERVISOR = 6;      // supervisores: menos visitas que es
   const hoyCorto = () => ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][new Date().getDay()];
   function listaClientes(S, cual, conCartera){
     const xs = cual === 'nunca' ? S.nunca : S.sin;
-    if (!xs.length) return `<p class="ct-vacio">${cual === 'nunca' ? 'Todos los clientes tienen historial de compras.' : '¡Todos ya compraron este mes!'}</p>`;
+    if (!xs.length) return `<p class="ct-vacio">${cual === 'nunca' ? 'Todos los clientes compraron en los últimos 3 meses.' : '¡Todos ya compraron este mes!'}</p>`;
     const tot = xs.reduce((t, x) => t + (x.p || 0), 0);
-    const fila = x => `<div class="rz-cli ${cual}"><span><b>${esc(x.cl[2])}</b><small>${esc(x.cl[6])}${conCartera ? ' · ' + esc(x.c.vc) + ' ' + esc(nomV(x.c)) : ''}</small></span>${x.p ? `<em><small>suele comprar</small>${gsN(x.p)}</em>` : cual === 'nunca' ? '<em class="rz-sh">Sin historial</em>' : ''}</div>`;
+    const uT = x => window.Ultima ? window.Ultima.txt(x.cl[6], x.cl[9]) : '';
+    if (cual === 'nunca' && window.Ultima){ const k = x => { const u = window.Ultima.de(x.cl[6], x.cl[9]); return u ? u.f || u.m : ''; }; xs.sort((a, b) => k(a) < k(b) ? 1 : k(a) > k(b) ? -1 : 0); }
+    const fila = x => `<div class="rz-cli ${cual}"><span><b>${esc(x.cl[2])}</b><small>${esc(x.cl[6])}${conCartera ? ' · ' + esc(x.c.vc) + ' ' + esc(nomV(x.c)) : ''}${uT(x) && cual !== 'nunca' ? ' · ' + esc(uT(x)) : ''}</small></span>${x.p ? `<em><small>suele comprar</small>${gsN(x.p)}</em>` : cual === 'nunca' ? (uT(x) ? `<em class="rz-uc"><small>última compra</small>${esc(uT(x).replace('últ. compra ', ''))}</em>` : `<em class="rz-sh">${esc(window.Ultima && window.Ultima.listo ? window.Ultima.nada(x.c.vc) : 'Sin historial')}</em>`) : ''}</div>`;
     // por día de visita (un cliente que se visita dos días aparece en los dos)
     const porDia = DIAS_L.map(([k, n]) => [k, n, xs.filter(x => diasDe(x.cl).includes(k))]).filter(([, , ys]) => ys.length);
     const sinDia = xs.filter(x => !diasDe(x.cl).some(d => DIAS_L.some(([k]) => k === d)));
     const hoy = hoyCorto();
     return `<div class="rz-exp">${cual === 'nunca'
-      ? `<b>${xs.length} ${xs.length === 1 ? 'cliente' : 'clientes'} sin historial</b><span>Están en su ruteo pero no tienen ninguna compra registrada en los últimos meses. Son clientes nuevos o para recuperar.</span>`
+      ? `<b>${xs.length} ${xs.length === 1 ? 'cliente' : 'clientes'} sin compras recientes</b><span>Están en su ruteo pero no compraron en los últimos 3 meses. Si compraron antes, al lado figura su última compra: son los más fáciles de recuperar.</span>`
       : `<b>${xs.length} ${xs.length === 1 ? 'cliente' : 'clientes'} ${S.soloDia ? esc(S.soloDia) : 'en la semana'} · ${gsN(tot)}</b><span>Compraban en meses anteriores, pero todavía no en ${esc(S.mes)}. El monto es lo que suele comprar cada uno.</span>`}
       <small>📅 ${esc(S.fuente)}</small></div>
       <div class="rz-dias">${porDia.map(([k, n, ys]) => `<details class="rz-dia" ${k === hoy || porDia.length === 1 ? 'open' : ''}><summary><b>${n}${k === hoy ? ' · hoy' : ''}</b><span>${ys.length} ${ys.length === 1 ? 'cliente' : 'clientes'}</span></summary><div class="rz-clis">${ys.map(fila).join('')}</div></details>`).join('')}

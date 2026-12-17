@@ -221,13 +221,14 @@
   const DIA_UNO = () => state.days.size === 1 ? [...state.days][0] : null;
   // Suma del potencial de los clientes que se ven (cada cliente una vez)
   let POT_LISTAS = null;
-  document.addEventListener('click', e => { const b = e.target.closest('[data-potl]'); if (!b || !POT_LISTAS || !window.Resumen) return; const k = b.dataset.potl; window.Resumen.abrirLista(POT_LISTAS, k, k === 'nunca' ? 'Clientes sin historial de compras' : 'Todavía no compraron este mes', POT_LISTAS.varias); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-potl]'); if (!b || !POT_LISTAS || !window.Resumen) return; const k = b.dataset.potl; window.Resumen.abrirLista(POT_LISTAS, k, k === 'nunca' ? 'Clientes sin compras recientes' : 'Todavía no compraron este mes', POT_LISTAS.varias); });
   function sumaPot(vis){
     const P = POT(); if (!P) return null;
     const vistos = new Set(); let pot = 0, ven = 0, n = 0, sin = 0;
     const L = {sin: [], nunca: []};
     vis.forEach(v => v.idx.forEach(i => {
       const cl = v.c.cl[i], k = claveCli(v.c, cl); if (vistos.has(k) || !cl[6]) return; vistos.add(k);
+      if (P.sinHistorial(cl[6]) && window.Ultima && window.Ultima.reciente(cl[6], cl[9])){ sin++; L.sin.push({cl, c: v.c, p: 0}); return; }
       if (P.sinHistorial(cl[6])){ L.nunca.push({cl, c: v.c}); return; }
       if (!P.tiene(cl[6])) return;
       const p = P.potDe(cl[6]), s = P.ventaDe(cl[6]); pot += p; ven += s; n++; if (s <= 0 && p > 0){ sin++; L.sin.push({cl, c: v.c, p}); }
@@ -255,7 +256,7 @@
       </div>
       <div class="pot-bar"><i class="${ton}" style="width:${Math.min(100, a)}%"></i></div>
       <p class="pot-linea"><b class="${ton}">${a}%</b> ${PR ? 'del promedio' : 'del potencial'}${falta ? ` · faltan <b>${gsN(falta)}</b>` : ' · <b class="good">¡completo!</b>'}${falta && q ? ` <span>(${q === 1 ? 'queda 1 ' + DIA_LARGO_[d] : 'quedan ' + q + ' ' + DIA_LARGO_[d] + (d === 'Sáb' ? 's' : '')} en el mes)</span>` : ''}</p>
-      ${s.sin || s.nunca ? `<div class="pot-ls">${s.sin ? `<button type="button" class="pot-l" data-potl="sin"><span>🛒</span><span><b>${s.sin}</b> ${s.sin === 1 ? 'cliente todavía no compró' : 'clientes todavía no compraron'} este mes</span><i>Ver lista ›</i></button>` : ''}${s.nunca ? `<button type="button" class="pot-l" data-potl="nunca"><span>🚫</span><span><b>${s.nunca}</b> ${s.nunca === 1 ? 'cliente sin historial' : 'clientes sin historial'} de compras</span><i>Ver lista ›</i></button>` : ''}</div>` : ''}
+      ${s.sin || s.nunca ? `<div class="pot-ls">${s.sin ? `<button type="button" class="pot-l" data-potl="sin"><span>🛒</span><span><b>${s.sin}</b> ${s.sin === 1 ? 'cliente todavía no compró' : 'clientes todavía no compraron'} este mes</span><i>Ver lista ›</i></button>` : ''}${s.nunca ? `<button type="button" class="pot-l" data-potl="nunca"><span>🚫</span><span><b>${s.nunca}</b> ${s.nunca === 1 ? 'cliente' : 'clientes'} sin compras en los últimos 3 meses</span><i>Ver lista ›</i></button>` : ''}</div>` : ''}
     </div>`;
   }
   const DIA_LARGO_ = {Lun:'lunes', Mar:'martes', 'Mié':'miércoles', Jue:'jueves', Vie:'viernes', 'Sáb':'sábado'};
@@ -314,12 +315,13 @@
       : `<span class="nogps">Sin GPS</span>`;
     const lpBtn = `<button type="button" class="lpbtn ${lp ? '' : 'nolp'}" data-lpi="${i}" aria-label="Lista de precios de ${esc(nombre)}"><b>LP</b><span>${esc(lp || '—')}</span></button>`;
     const PP = POT(), sinHist = PP && codigo && PP.sinHistorial(codigo), sinCompra = PP && codigo && !sinHist && PP.tiene(codigo) && PP.potDe(codigo) > 0 && PP.ventaDe(codigo) <= 0;
-    const marcaC = sinHist ? `<span class="sc-tag">Sin historial</span>` : sinCompra ? `<span class="sc-tag">Sin compra en ${esc(PP.mes())}</span>` : '';
+    const U = window.Ultima, ult = U && codigo ? U.de(codigo, cl[9]) : null, dU = U ? U.dias(ult) : null, recien = sinHist && U && U.reciente(codigo, cl[9]);
+    const marcaC = recien ? `<span class="sc-tag">Sin compra en ${esc(PP.mes())}</span>` : sinHist ? `<span class="sc-tag">${ult ? dU === null ? 'Sin compras recientes' : dU < 720 ? `Sin compra hace ${Math.floor(dU / 30)} meses` : 'Sin compra hace 2 años' : esc(U && U.listo ? U.nada(c.vc) : 'Sin historial')}</span>` : sinCompra ? `<span class="sc-tag">Sin compra en ${esc(PP.mes())}</span>` : '';
     const bj = window.Bajas ? window.Bajas.tag(c, cl) : '';
     return `<div class="client ${cl._top ? 'is-top' : ''} ${sinHist || sinCompra ? 'sincompra' : ''}${bj ? ' cerrado' : ''}">
       <div class="cbody"><div class="cname">${cl._top ? `<span class="topbadge" title="Cliente top">${ICON.star}TOP</span>` : ''}<span class="cnom">${hl(nombre)}</span>${codigo ? ` <span class="ccode">${hl(codigo)}</span>` : ''}</div>
         ${bj ? `<div class="bj-fila">${bj}<small>Compensá su visita con un cliente de otro día</small></div>` : ''}<div class="meta">${marcaC}${hl(ciudad)}<span class="sep"></span>${dd}${pm ? `<span class="sep"></span><span class="pmtag">PM ${esc(pm)}</span>` : ''}${window.Tacticos ? window.Tacticos.chip(cl) : ''}</div>
-      </div><div class="acts">${lpBtn}${go}</div>${potCliHtml(codigo)}${cl._top && window.Fotos ? window.Fotos.filaCli(cl, c) : ''}</div>`;
+      </div><div class="acts">${lpBtn}${go}</div>${U ? U.html(codigo, cl[9], c.vc, sinHist) : ''}${potCliHtml(codigo)}${cl._top && window.Fotos ? window.Fotos.filaCli(cl, c) : ''}</div>`;
   }
   function bodyHtml(v){
     const c = v.c;
@@ -334,7 +336,7 @@
     el.querySelector('[data-act="map"]').onclick = () => verZonaDe(v.c.vc);
     el.querySelectorAll('[data-lpi]').forEach(b => b.onclick = () => {
       const cl = v.c.cl[+b.dataset.lpi];
-      if (window.Precios && window.Precios.abrirCliente) window.Precios.abrirCliente({nombre: cl[2], codigo: cl[6], lp: cl[7], pm: cl[8]});
+      if (window.Precios && window.Precios.abrirCliente) window.Precios.abrirCliente({nombre: cl[2], codigo: cl[6], alias: cl[9], lp: cl[7], pm: cl[8]});
     });
     const pb = el.querySelector('[data-pair]');
     if (pb) pb.onclick = () => {
@@ -528,7 +530,7 @@
         const m = L.circleMarker([lat, lon], {
           radius: (vendedorSel === 'TODOS' ? 7 : 9) + (cl._top ? 2 : 0), color: cl._top ? '#0C1A2E' : '#fff', weight: cl._top ? 3 : 2, fillColor: colorDe(c), fillOpacity:.92
         });
-        m.bindPopup(`${cl._top ? '<span class="ptop">★ Cliente top</span><br>' : ''}<b>${esc(nombre)}</b>${codigo ? ` <span class="pcode">${esc(codigo)}</span>` : ''}<br>${esc(ciudad)}<br>Vendedor: ${esc(c.vc)} · ${esc(c.vn)}<br>Días: ${esc(dias)}${lp ? `<br>LP ${esc(lp)} · PM ${esc(pm || '—')}` : ''}<br>` +
+        m.bindPopup(`${cl._top ? '<span class="ptop">★ Cliente top</span><br>' : ''}<b>${esc(nombre)}</b>${codigo ? ` <span class="pcode">${esc(codigo)}</span>` : ''}<br>${esc(ciudad)}<br>Vendedor: ${esc(c.vc)} · ${esc(c.vn)}<br>Días: ${esc(dias)}${lp ? `<br>LP ${esc(lp)} · PM ${esc(pm || '—')}` : ''}${window.Ultima && window.Ultima.txt(codigo, cl[9]) ? '<br><b>' + esc(window.Ultima.txt(codigo, cl[9]).replace('últ.', 'Última')) + '</b>' : ''}<br>` +
           `<a class="pgo" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}" target="_blank" rel="noopener">Cómo llegar</a>`);
         m.addTo(markersLayer); lastBounds.push([lat, lon]);
       });
@@ -612,7 +614,7 @@
       base.forEach(c => c.cl.forEach((cl, i) => { if (cl._top && tiene(cl, day)) cls.push({c, cl, i}); }));
       lista = cls.length ? cls.map(o => {
         const cl = o.cl, gps = hasGps(cl) ? `<a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${cl[4]},${cl[5]}" target="_blank" rel="noopener" aria-label="Cómo llegar">${ICON.nav}<span>Ir</span></a>` : '';
-        return `<article class="tp-cli"><div class="tp-cli-top"><div class="tp-cli-n"><b>${esc(cl[2])}</b><small>${esc(cl[6])} · ${esc(cl[0])} · PM ${esc(cl[8])}</small></div>${gps}</div>${F ? F.filaCli(cl, o.c) : ''}</article>`;
+        return `<article class="tp-cli"><div class="tp-cli-top"><div class="tp-cli-n"><b>${esc(cl[2])}</b><small>${esc(cl[6])} · ${esc(cl[0])} · PM ${esc(cl[8])}</small>${window.Ultima ? window.Ultima.html(cl[6], cl[9], o.c.vc) : ''}</div>${gps}</div>${F ? F.filaCli(cl, o.c) : ''}</article>`;
       }).join('') : `<div class="tp-vacio">No tenés clientes top el ${DIA_LARGO[day]}.</div>`;
     } else if (true){
       // Supervisor / jefatura: todos los clientes top de una vez, agrupados por cartera (sin elegir día)
@@ -628,7 +630,7 @@
           ${g.cls.map(cl => {
             const gps = hasGps(cl) ? `<a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${cl[4]},${cl[5]}" target="_blank" rel="noopener" aria-label="Cómo llegar">${ICON.nav}<span>Ir</span></a>` : '';
             const ds = daysOf(cl).filter(d => d !== 'S/Cal').map(d => `<i class="tp-d${d === TODAY_LBL ? ' hoy' : ''}">${DC[d] || d}</i>`).join('');
-            return `<article class="tp-cli"><div class="tp-cli-top"><div class="tp-cli-n"><b>${esc(cl[2])}</b><small>${esc(cl[6])} · ${esc(cl[0])} · PM ${esc(cl[8])}</small>${ds ? `<span class="tp-ds">${ds}</span>` : ''}</div>${gps}</div>${F ? F.filaCli(cl, g.c) : ''}</article>`;
+            return `<article class="tp-cli"><div class="tp-cli-top"><div class="tp-cli-n"><b>${esc(cl[2])}</b><small>${esc(cl[6])} · ${esc(cl[0])} · PM ${esc(cl[8])}</small>${window.Ultima ? window.Ultima.html(cl[6], cl[9], g.c.vc) : ''}${ds ? `<span class="tp-ds">${ds}</span>` : ''}</div>${gps}</div>${F ? F.filaCli(cl, g.c) : ''}</article>`;
           }).join('')}
         </section>`;
       }).join('') : `<div class="tp-vacio">No hay clientes top en esta selección.</div>`;
@@ -1171,5 +1173,6 @@
   if (RET && !VEND_PIDE && !PREGUNTAR && window.Retomar) setTimeout(() => window.Retomar.seguir(RET), 600);
   const spl = $('splash'); if (spl){ spl.classList.add('fuera'); setTimeout(() => spl.remove(), 600); }
   // Potencial de cada cliente (se carga sin frenar la app)
+  if (window.Ultima) window.Ultima.cargar().then(ok => { if (ok) refresh(false); });
   if (window.Potencial) window.Potencial.cargar().then(() => refresh(false));
 })();

@@ -235,7 +235,7 @@ const LISTAS_PRECIOS = [
     armar();
     modo = { lista: cli.lp ? String(cli.lp).trim() : null, cliente: cli, scroll: window.scrollY };
     filtro = { q: '', cat: '', stock: false }; mostrados = POR_PAGINA; $('pvBuscar').value = '';
-    $('lpCli').innerHTML = `<b>${esc(cli.nombre)}</b><div class="lp-tags">${cli.codigo ? `<span class="lp-cod">${esc(cli.codigo)}</span>` : ''}<span class="lp-tag lp">Usa LP ${esc(cli.lp || '—')}</span><span class="lp-tag pm">PM ${esc(cli.pm || '—')}</span></div>`;
+    $('lpCli').innerHTML = `<b>${esc(cli.nombre)}</b><div class="lp-tags">${cli.codigo ? `<span class="lp-cod">${esc(cli.codigo)}</span>` : ''}<span class="lp-tag lp">Usa LP ${esc(cli.lp || '—')}</span><span class="lp-tag pm">PM ${esc(cli.pm || '—')}</span></div>${window.Ultima && cli.codigo ? window.Ultima.html(cli.codigo, cli.alias) : ''}`;
     const v = $('lpSheet'); v.hidden = false; v.scrollTop = 0;
     document.body.classList.add('lp-abierta');
     try { history.pushState({ lp: 1 }, ''); } catch (e) {}
@@ -342,6 +342,7 @@ const LISTAS_PRECIOS = [
     abrirCliente,
     cerrar,
     asegurar(){ return productos ? Promise.resolve() : (cargar() || Promise.resolve()); },
+    lista(){ return productos; },   // para la IA de clientes
     codigos(){ return productos ? new Set(productos.map(p => String(p.cod))) : null; },
     desc(cod){ const p = productos && productos.find(x => String(x.cod) === String(cod)); return p ? p.desc + (p.ref ? ' · ' + p.ref : '') : ''; }
   };
