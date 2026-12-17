@@ -14,7 +14,7 @@ const VENDEDORES = {
   // ---------- TR12 Aygas ----------
   "TR1201": "VACANTE",                      // ST. LICITACIONES-NANAWA
   "TR1231": "MIGUEL MANCUELLO",                         // RV. ABASTO
-  "TR1232": "SANDRA ARCE",                      // RV. MERCADO 4
+  "TR1232": "VACANTE",                      // RV. MERCADO 4
   "TR1233": "VACANTE",                       // RV. MERCADO SAN LORENZO
   "TR1234": "VACANTE",                      // RV. CENTRO/MERCADO LUQUE
 
@@ -43,7 +43,7 @@ const VENDEDORES = {
   "TR1633": "PEDRO FARIÑA",                            // RV. SANBER
   "TR1634": "VACANTE",                        // RV. ALTOS/ATYRA
   "TR1635": "MARIA GONZALEZ",                       // RV. TOBATI
-  "TR1637": "BLANCA MEZA",                      // RV. EUSEBIO AYALIA
+  "TR1637": "VACANTE",                      // RV. EUSEBIO AYALIA
   "TR1638": "VACANTE",                      // VD. CARAGUATAY
 
   // ---------- TR17 Norte ----------
